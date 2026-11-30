@@ -36,6 +36,14 @@ scripts/     同步与校验脚本
 - 连接参数模板：`config/cloud.example.json`
 - 连接参数本机文件：`config/cloud.local.json`（已忽略）
 
+## 远端状态
+
+本地 `main` 分支基线提交已完成，远端地址已指向 GitHub 私有仓库 `mazhiliang000/silicon-ledger`。当前连接器缺少仓库创建权限（HTTP 403），远端仓库尚未建立、代码尚未推送。获得授权或提供已有空仓库地址后执行：
+
+```bash
+git push -u origin main
+```
+
 ## 开始使用
 
 1. 阅读 `docs/01-方案评估与架构.md` 与 `docs/02-版本与数据记录规则.md`。
