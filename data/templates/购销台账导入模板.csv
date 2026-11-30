@@ -1,0 +1,3 @@
+﻿direction,doc_no,biz_date,counterparty_name,pathway_company,product_name,contract_tons,actual_tons,unit_price,paid_amount,invoiced_amount,status,remark
+采购,示例-CG-001,2026-11-30,示例供应商,蔚莱馨,硅粒,100.0000,99.5000,125.0000,0.00,0.00,执行中,示例行-导入前删除
+销售,示例-XS-001,2026-11-30,示例客户,纬坤寰宸,硅粒,100.0000,99.5000,130.0000,0.00,0.00,执行中,示例行-导入前删除

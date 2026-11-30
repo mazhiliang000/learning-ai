@@ -1,0 +1,28 @@
+# 本地凭据与云连接配置（仅保留示例文件入库）
+config/cloud.local.json
+.env
+.env.*
+*.key
+*.pem
+
+# 业务数据导出件：真实台账数据只存云数据库，导出文件不入库
+data/exports/*
+!data/exports/.gitkeep
+*.xlsx
+*.xls
+*.csv.bak
+~$*
+
+# 应用内部标记与临时文件
+.*.genie
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+__pycache__/
+*.pyc
