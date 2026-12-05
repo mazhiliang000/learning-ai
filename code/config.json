@@ -1,0 +1,32 @@
+{
+  "auth_mode": "bearer",
+  "region": "ap-guangzhou",
+  "endpoint": "tokenhub.tencentmaas.com",
+  "model": "hy4-flash",
+  "timeout_seconds": 60,
+  "concurrency": 1,
+  "retry": {
+    "max_retries": 3,
+    "base_delay_seconds": 1.0,
+    "max_delay_seconds": 8.0,
+    "jitter": true
+  },
+  "quota": {
+    "total_tokens": 630000,
+    "alert_remaining_ratio": 0.15,
+    "source_note": "领取额度申报为 63（单位待你在控制台核对）。此处按 63 万 token 建模；若确为 63 个 token，请改为 63，并注意仅够一次极短探针"
+  },
+  "tasks": [
+    {
+      "id": "smoke",
+      "name": "连通性探针",
+      "max_tokens": 16,
+      "temperature": 0.2,
+      "messages": [
+        { "role": "user", "content": "只回复两个字：就绪" }
+      ]
+    }
+  ],
+  "output_dir": "out",
+  "state_dir": "state"
+}
