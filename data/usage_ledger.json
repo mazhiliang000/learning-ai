@@ -1,0 +1,22 @@
+{
+  "baseline_total_tokens": 630000,
+  "cumulative_used_tokens": 130,
+  "entries": [
+    {
+      "ts": "2026-12-05T12:05:11",
+      "run_id": "20261205-120508",
+      "task": "smoke",
+      "total_tokens": 42,
+      "ok": true,
+      "request_id": "38663613-1811-4c74-9910-9a975657ef96"
+    },
+    {
+      "ts": "2026-12-05T15:21:41",
+      "run_id": "20261205-152139",
+      "task": "smoke",
+      "total_tokens": 42,
+      "ok": true,
+      "request_id": "9a00e8df-5532-4774-a9ad-a37b2772f199"
+    }
+  ]
+}
