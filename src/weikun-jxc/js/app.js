@@ -368,7 +368,7 @@
     badge.style.display = 'inline-flex';
     badge.className = 'user-badge';
     var nm = u.displayName || u.phone || u.name || u.email || '云端用户';
-    badge.innerHTML = '<span class="dot"></span>' + esc(nm);
+    badge.innerHTML = '<span class="ew-avatar"><img src="assets/brand/logo-tile.png" alt=""></span>' + esc(nm);
     var lg = $('btnLogout'); if (lg) lg.style.display = 'inline-block';
   }
 
@@ -667,19 +667,19 @@
 
   /* ---------------- 导航 ---------------- */
   var PAGE_META = {
-    dash: ['经营看板', '采购与销售经营数据总览'],
-    products: ['商品管理', '维护商品档案、分类与参考单价'],
-    purchase: ['采购管理', '采购单据、发货与付款进度管理'],
+    dash: ['经营看板', '采购、销售、库存与资金的一体化经营总览'],
+    products: ['商品管理', '商品档案、分类与参考单价维护'],
+    purchase: ['采购管理', '采购单据、到货与付款进度管理'],
     sales: ['销售管理', '销售单据、发货与收款进度管理'],
-    inventory: ['库存查询', '实时库存数量与资金占用'],
+    inventory: ['库存管理', '实时库存数量与资金占用'],
     reports: ['统计报表', '进销存汇总、往来排行与月度明细'],
     clients: ['客户管理', '客户与供应商档案及开票资料'],
-    contractMake: ['合同制作', '录入与管理购销合同，标注筛选项目，供销售单联动引用'],
-    weigh: ['过磅管理', '出库过磅单录入、查看与编辑，自动关联合同'],
+    contractMake: ['合同制作', '购销合同录入、原件留存与销售单联动'],
+    weigh: ['过磅管理', '出库过磅单录入与合同关联核销'],
     ledger: ['进销台账', '全部采购销售单据统一查询'],
     contract: ['合同履约', '按合同编号汇总发货与回款进度'],
-    invoice: ['发票记录', '销项/进项发票登记与进度'],
-    profit: ['利润测算', '按假设参数测算经营利润'],
+    invoice: ['发票记录', '销项 / 进项发票登记与开票进度'],
+    profit: ['利润测算', '按税率与费用率测算经营利润'],
     data: ['数据管理', '备份、导入与原始数据恢复']
   };
 
@@ -692,9 +692,34 @@
     document.querySelectorAll('#nav button').forEach(function (b) { b.classList.toggle('active', b.dataset.page === page); });
     $('pageTitle').textContent = PAGE_META[page][0];
     $('pageSub').textContent = PAGE_META[page][1];
+    updateBreadcrumb(page);
     $('sidebar').classList.remove('open');
     renderAll();
     window.scrollTo(0, 0);
+  }
+
+  /* 任务栏面包屑：平台 / 业务分组 / 当前页 */
+  function updateBreadcrumb(page) {
+    var crumb = $('pageCrumb');
+    if (!crumb || !PAGE_META[page]) return;
+    var grp = '';
+    var btns = document.querySelectorAll('#nav button');
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].dataset && btns[i].dataset.page === page) { grp = btns[i].dataset.group || ''; break; }
+    }
+    var sep = '<span class="ew-crumb-sep">/</span>';
+    crumb.innerHTML = '<span class="ew-crumb-home">纬坤寰宸进销平台</span>' + sep +
+      (grp ? '<span>' + esc(grp) + '</span>' + sep : '') +
+      '<span class="ew-crumb-cur">' + esc(PAGE_META[page][0]) + '</span>';
+  }
+
+  /* 看板主视觉条：显示当前日期 */
+  function updateHeroDate() {
+    var el = $('heroToday');
+    if (!el) return;
+    var d = new Date();
+    var wk = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()];
+    el.textContent = d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日  星期' + wk;
   }
 
   function toggleSidebar() { $('sidebar').classList.toggle('open'); }
@@ -3345,7 +3370,7 @@
     var badge = $('userBadge');
     if (badge) {
       badge.style.display = 'inline-flex';
-      badge.innerHTML = '<span class="dot"></span>' + (LOCAL_PREVIEW ? '本地预览（本机）' : '试用模式（本机）');
+      badge.innerHTML = '<span class="ew-avatar"><img src="assets/brand/logo-tile.png" alt=""></span>' + (LOCAL_PREVIEW ? '本地预览（本机）' : '试用模式（本机）');
       badge.style.background = '#fff3cd'; badge.style.color = '#8a6d00';
     }
     var lg = $('btnLogout');
@@ -3414,6 +3439,7 @@
 
   function init() {
     bindGlobal();
+    updateHeroDate();
     prepareLoginScreen();
 
     if (TRIAL) {

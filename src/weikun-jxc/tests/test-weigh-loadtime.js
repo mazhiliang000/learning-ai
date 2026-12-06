@@ -142,7 +142,7 @@ const expJs = fs.readFileSync(path.join(ROOT, 'js/contract-kit/export.js'), 'utf
 ok(/loadDate: values\.loadDate \|\| ''/.test(expJs), '前端导出请求传递真实装车时间');
 ok(/weigh-doc \.doc-title/.test(expJs) && /weigh-summary/.test(expJs), '打印/PDF 样式与屏幕同步');
 const htmlSrc = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-ok(/css\/style\.css\?v=20261205[b-f]/.test(htmlSrc), '静态资源版本号已更新');
+ok(/css\/style\.css\?v=2026120[56][a-h]/.test(htmlSrc), '静态资源版本号已更新');
 
 console.log('\n结果：' + pass + ' 项通过，' + fail + ' 项失败');
 process.exit(fail ? 1 : 0);

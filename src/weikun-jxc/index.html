@@ -3,18 +3,41 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>纬坤寰宸进销平台</title>
-<!-- 内联空图标：避免浏览器默认请求 /favicon.ico 产生 404 -->
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="css/style.css?v=20261205f">
+<title>纬坤寰宸进销平台 · 宁夏纬坤寰宸工贸有限公司</title>
+<meta name="theme-color" content="#0e261e">
+<meta name="description" content="宁夏纬坤寰宸工贸有限公司 铁合金与碳素增材期现贸易进销管理平台：采购、销售、库存、合同、发票与利润测算一体化台账。">
+<!-- 品牌图标：使用企业 logo，避免浏览器默认请求 /favicon.ico 产生 404 -->
+<link rel="icon" type="image/png" href="assets/brand/logo-tile.png">
+<link rel="apple-touch-icon" href="assets/brand/logo-tile.png">
+<link rel="stylesheet" href="css/style.css?v=20261206a">
+<link rel="stylesheet" href="css/enterprise.css?v=20261206a">
 <script src="./cloud-sdk.js?v=20261129cloud"></script>
 <script src="./cloud-config.js?v=20261130c"></script>
 </head>
 <body>
 <!-- ============ 登录界面 ============ -->
-<div id="loginScreen" class="login-screen" style="display:none">
+<div id="loginScreen" class="login-screen ew-login" style="display:none">
+  <!-- 左：企业品牌视觉（远景公路 / 路虽远 行则将至） -->
+  <div class="ew-login-media" aria-hidden="true">
+    <div class="ew-login-brand">
+      <span class="mark"><img src="assets/brand/logo-tile.png" alt="纬坤寰宸"></span>
+      <span class="txt">
+        <b>宁夏纬坤寰宸工贸有限公司</b>
+        <span>WEIKUN HUANCHEN INDUSTRY &amp; TRADE</span>
+      </span>
+    </div>
+    <div class="ew-login-motto">
+      <div class="rule"></div>
+      <div class="company">铁合金 · 碳素增材 · 期现贸易</div>
+      <div class="quote">路虽远　行则将至</div>
+      <div class="en">TRADE　|　LOGISTICS　|　HEDGING</div>
+      <p class="desc">采购、销售、库存、合同、过磅、发票与利润测算，全链路台账在同一个平台闭环；数据云端按账号隔离，出差在外亦可随时取数对账。</p>
+    </div>
+  </div>
+  <!-- 右：登录表单 -->
+  <div class="ew-login-panel">
   <div class="login-card">
-    <div class="login-logo">纬</div>
+    <div class="login-logo"><img src="assets/brand/logo-tile.png" alt="纬坤寰宸"></div>
     <h1>纬坤寰宸进销平台</h1>
     <p class="login-sub">采购 · 销售 · 库存 · 利润 — 云端数据，随时随地</p>
     <div id="loginLocalHint" class="login-local-hint" style="display:none">
@@ -22,8 +45,8 @@
       <span>可直接用账号登录（初始 admin / admin123），数据保存在本机 data 目录，局域网内其他设备也能访问同一份账套。WorkBuddy 授权只支持已发布网址（平台仅受理发布域名的回调），本地访问请用账号登录。</span>
     </div>
     <div class="login-tabs">
-      <button type="button" id="tabAccount" class="active" onclick="switchLoginTab('account')">🔑 账号登录</button>
-      <button type="button" id="tabPhone" onclick="switchLoginTab('phone')">📱 手机验证码</button>
+      <button type="button" id="tabAccount" class="active" onclick="switchLoginTab('account')">账号登录</button>
+      <button type="button" id="tabPhone" onclick="switchLoginTab('phone')">手机验证码</button>
       <button type="button" id="tabWb" onclick="switchLoginTab('wb')">WorkBuddy</button>
     </div>
     <div id="loginPaneAccount">
@@ -66,6 +89,7 @@
       <div class="login-hint-note">本平台使用独立的云端账号体系，与其他平台数据互不共享。首次用手机号登录会自动注册，无需密码；短信由平台【workbuddy】签名发送。</div>
     </div>
   </div>
+  </div>
 </div>
 <div id="cloudLoading" class="loading-mask" style="display:none">
   <div class="spinner"></div>
@@ -75,40 +99,48 @@
   <!-- ============ 侧边栏 ============ -->
   <aside class="sidebar" id="sidebar">
     <div class="brand">
-      <div class="brand-logo">纬</div>
-      <div>
-        <h1>纬坤寰宸进销平台</h1>
-        <p>采购 · 销售 · 库存 · 利润</p>
+      <span class="brand-logo"><img src="assets/brand/logo-tile.png" alt="纬坤寰宸企业标识"></span>
+      <div class="brand-txt">
+        <h1>纬坤寰宸</h1>
+        <p>宁夏纬坤寰宸工贸有限公司</p>
+        <div class="brand-en">WEIKUN HUANCHEN</div>
       </div>
     </div>
     <nav class="nav" id="nav">
       <div class="nav-title">经营概览</div>
-      <button data-page="dash" class="active"><span class="ico">▦</span>经营看板</button>
-      <div class="nav-title">核心业务</div>
-      <button data-page="products"><span class="ico">▣</span>商品管理</button>
-      <button data-page="purchase"><span class="ico">▼</span>采购管理</button>
-      <button data-page="sales"><span class="ico">▲</span>销售管理</button>
-      <button data-page="inventory"><span class="ico">◫</span>库存查询</button>
-      <button data-page="reports"><span class="ico">▤</span>统计报表</button>
-      <div class="nav-title">经营管理</div>
-      <button data-page="clients"><span class="ico">◉</span>客户管理</button>
-      <button data-page="contractMake"><span class="ico">✎</span>合同制作</button>
-      <button data-page="weigh"><span class="ico">⚖</span>过磅管理</button>
-      <button data-page="ledger"><span class="ico">▤</span>进销台账</button>
-      <button data-page="contract"><span class="ico">▥</span>合同履约</button>
-      <div class="nav-title">财务中心</div>
-      <button data-page="invoice"><span class="ico">▣</span>发票记录</button>
-      <button data-page="profit"><span class="ico">◈</span>利润测算</button>
-      <div class="nav-title">系统</div>
-      <button data-page="data"><span class="ico">⚙</span>数据管理</button>
+      <button data-page="dash" data-group="经营概览" class="active"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></span><span class="lbl">经营看板</span></button>
+
+      <div class="nav-title">业务管理</div>
+      <button data-page="products" data-group="业务管理"><span class="ico"><svg viewBox="0 0 24 24"><path d="M20.5 8.6 12 4 3.5 8.6v6.8L12 20l8.5-4.6V8.6Z"/><path d="M3.5 8.6 12 13.2l8.5-4.6"/><path d="M12 13.2V20"/></svg></span><span class="lbl">商品管理</span></button>
+      <button data-page="clients" data-group="业务管理"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.7-3.2 3-4.8 5.5-4.8s4.8 1.6 5.5 4.8"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.9"/><path d="M17.5 14.6c2 .6 3.2 2.2 3.5 4.4"/></svg></span><span class="lbl">客户管理</span></button>
+      <button data-page="purchase" data-group="业务管理"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3.5v9.5"/><path d="m8.2 9.2 3.8 3.8 3.8-3.8"/><path d="M4.5 16.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2"/></svg></span><span class="lbl">采购管理</span></button>
+      <button data-page="sales" data-group="业务管理"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 13V3.5"/><path d="m8.2 7.3 3.8-3.8 3.8 3.8"/><path d="M4.5 16.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2"/></svg></span><span class="lbl">销售管理</span></button>
+      <button data-page="inventory" data-group="业务管理"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3.5 3.5 7.8 12 12.1l8.5-4.3L12 3.5Z"/><path d="m3.5 12.3 8.5 4.3 8.5-4.3"/><path d="m3.5 16.6 8.5 4.3 8.5-4.3"/></svg></span><span class="lbl">库存管理</span></button>
+
+      <div class="nav-title">合同物流</div>
+      <button data-page="contractMake" data-group="合同物流"><span class="ico"><svg viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5l-5-5Z"/><path d="M13.5 3.5v5h5"/><path d="M9 13.5h6M9 17h4"/></svg></span><span class="lbl">合同制作</span></button>
+      <button data-page="weigh" data-group="合同物流"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 4.2v15.3"/><path d="M6.5 19.5h11"/><path d="M4 8h16"/><path d="M4.8 8 2 14h5.6L4.8 8Z"/><path d="M19.2 8 16.4 14H22L19.2 8Z"/></svg></span><span class="lbl">过磅管理</span></button>
+      <button data-page="contract" data-group="合同物流"><span class="ico"><svg viewBox="0 0 24 24"><path d="M9 4.5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-12a2 2 0 0 0-2-2h-2"/><rect x="9" y="2.8" width="6" height="3.4" rx="1.2"/><path d="m9.2 13 1.9 1.9 3.7-3.9"/></svg></span><span class="lbl">合同履约</span></button>
+
+      <div class="nav-title">财务核算</div>
+      <button data-page="ledger" data-group="财务核算"><span class="ico"><svg viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path d="M8.5 3.5v17"/><path d="M12 8.5h4M12 12.5h4"/></svg></span><span class="lbl">进销台账</span></button>
+      <button data-page="invoice" data-group="财务核算"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2v-17Z"/><path d="M9.2 8.5h5.6M9.2 12.2h5.6"/></svg></span><span class="lbl">发票记录</span></button>
+
+      <div class="nav-title">经营分析</div>
+      <button data-page="reports" data-group="经营分析"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 20V13M9.5 20V8M15 20v-4.5M20.5 20V10"/><path d="M2.5 20.2h19"/></svg></span><span class="lbl">统计报表</span></button>
+      <button data-page="profit" data-group="经营分析"><span class="ico"><svg viewBox="0 0 24 24"><path d="m3.5 16.5 5.5-5.5 3.8 3.8 7.7-7.7"/><path d="M15.6 7.1h5v5"/></svg></span><span class="lbl">利润测算</span></button>
+
+      <div class="nav-title">系统管理</div>
+      <button data-page="data" data-group="系统管理"><span class="ico"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v11.5c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9V6"/><path d="M4.5 11.7c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9"/></svg></span><span class="lbl">数据管理</span></button>
     </nav>
-    <div class="side-foot">数据保存在服务器，按账号隔离<br>可在「数据管理」导出 JSON 备份</div>
+    <div class="side-foot">数据云端存储 · 按账号隔离<br>可在「数据管理」导出 JSON 备份</div>
   </aside>
 
   <!-- ============ 主区 ============ -->
   <main class="main">
     <div class="topbar">
       <div>
+        <div class="ew-crumb" id="pageCrumb"><span class="ew-crumb-home">纬坤寰宸进销平台</span><span class="ew-crumb-sep">/</span><span class="ew-crumb-cur">经营概览 · 经营看板</span></div>
         <h2 id="pageTitle">经营看板</h2>
         <div class="sub" id="pageSub">采购与销售经营数据总览</div>
       </div>
@@ -133,6 +165,17 @@
 
     <!-- ---------- 看板 ---------- -->
     <section class="page active" id="page-dash">
+      <div class="ew-hero">
+        <div class="ew-hero-in">
+          <span class="ew-hero-kicker">FERROALLOY &amp; CARBON ADDITIVE　|　TRADE · FUTURES</span>
+          <div class="ew-hero-title">千度淬炼　方成其钢</div>
+          <div class="ew-hero-sub">宁夏纬坤寰宸工贸有限公司 · 硅粒购销与期现贸易一体化台账</div>
+        </div>
+        <div class="ew-hero-side">
+          <b id="heroToday">—</b><br>
+          采购 · 销售 · 库存 · 资金 · 开票 全链路
+        </div>
+      </div>
       <div class="kpis" id="kpis"></div>
       <div class="grid-2" id="dashFocus">
         <div class="card">
@@ -571,15 +614,15 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="js/product-taxonomy.js?v=20261205f"></script>
-<script src="js/ui-kit.js?v=20261205f"></script>
-<script src="js/data.js?v=20261205f"></script>
-<script src="js/contract-template.js?v=20261205f"></script>
-<script src="js/contract-kit/template.js?v=20261205f"></script>
+<script src="js/product-taxonomy.js?v=20261206a"></script>
+<script src="js/ui-kit.js?v=20261206a"></script>
+<script src="js/data.js?v=20261206a"></script>
+<script src="js/contract-template.js?v=20261206a"></script>
+<script src="js/contract-kit/template.js?v=20261206a"></script>
 <script src="js/contract-kit/numbering.js?v=20261130c"></script>
-<script src="js/contract-kit/forms.js?v=20261205f"></script>
-<script src="js/contract-kit/export.js?v=20261205f"></script>
+<script src="js/contract-kit/forms.js?v=20261206a"></script>
+<script src="js/contract-kit/export.js?v=20261206a"></script>
 <script src="js/contract-kit/link.js?v=20261130c"></script>
-<script src="js/app.js?v=20261205f"></script>
+<script src="js/app.js?v=20261206a"></script>
 </body>
 </html>
