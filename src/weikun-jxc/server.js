@@ -478,7 +478,9 @@ async function onRequest(req, res) {
           note: r.note,
           fields: ex.fields,
           hits: ex.hits,
-          warn: ex.warn
+          warn: ex.warn,
+          matched: ex.matched,
+          unmatched: ex.unmatched
         });
       } catch (e) {
         return json(res, 200, { ok: false, text: '', chars: 0, note: '解析失败：' + e.message, fields: {}, hits: [], warn: '' });

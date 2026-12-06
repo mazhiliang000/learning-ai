@@ -72,7 +72,7 @@ ok(/\.nc-paper \.contract-doc\{font-size:12px/.test(css), '合同纸张样式未
 ok(/\.nc-paper \.weigh-doc \.doc-title/.test(css), '磅单专用版式仍独立');
 
 console.log('=== F. 版本号 ===');
-ok(/\?v=20261206a/.test(html), '静态资源版本号 20261206a');
+ok(/\?v=20261206d/.test(html), '静态资源版本号 20261206d');
 
 console.log('\n结果：' + pass + ' 项通过，' + fail + ' 项失败');
 process.exit(fail ? 1 : 0);

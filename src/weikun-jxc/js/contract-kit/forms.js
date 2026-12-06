@@ -23,8 +23,9 @@
   function optionValues(f) {
     if (Array.isArray(f.options)) return f.options.slice();
     var T = (typeof window !== 'undefined' && window.ProductTaxonomy) || {};
-    if (f.listFrom === 'legacy') return (T.LEGACY_PRODUCT_NAMES || window.SPEC_NAMES || []).slice();
-    if (f.listFrom === 'gran') return (T.GRAN_NAMES || window.GRAN_NAMES || []).slice();
+    if (f.type === 'name') return (T.NAME_OPTIONS || []).slice();
+    if (f.listFrom === 'legacy') return (T.SPEC_NAMES || T.LEGACY_PRODUCT_NAMES || window.SPEC_NAMES || []).slice();
+    if (f.listFrom === 'gran') return (T.GRAN_OPTIONS || T.GRAN_NAMES || window.GRAN_NAMES || []).slice();
     return [];
   }
   var GROUP_HINT = {
@@ -134,14 +135,16 @@
             }).join('') + '</datalist>';
           }
           var input;
-          if (isClientPick) {
+          if (f.type === 'hidden') {
+            input = '<input type="hidden" data-ck="' + esc(f.key) + '" value="' + esc(v) + '">';
+          } else if (isClientPick) {
             input = '<div class="ck-combo" data-combo="party">' +
               '<input data-ck="' + esc(f.key) + '" class="ck-combo-input" type="text" autocomplete="off"' +
               ' value="' + esc(v) + '" placeholder="点击或输入名称搜索客户…">' +
               '<span class="ck-combo-caret" aria-hidden="true">▾</span>' +
               '<div class="ck-combo-pop" hidden></div>' +
               '</div>';
-          } else if (f.type === 'select' && optList.length) {
+          } else if ((f.type === 'select' || f.type === 'name') && optList.length) {
             /* 严格下拉：只允许选择，避免自由输入超出白名单 */
             var chosen = String(v == null ? '' : v);
             var selOpts = optList.slice();
@@ -156,6 +159,7 @@
               ' value="' + esc(v) + '"' + listAttr + roAttr +
               ' placeholder="' + esc(f.placeholder || '') + '">' + dataList;
           }
+          if (f.type === 'hidden') { html += input; return; }
           html += '<div class="field' + (f.key === 'address' ? ' full' : '') + (isClientPick ? ' ck-field-combo' : '') +
             (optList.length ? ' ck-field-list' : '') +
             (f.editable ? ' field-editable' : '') + '"' + (f.slot ? ' data-slot-field="' + esc(f.slot) + '"' : '') + '>' +
@@ -300,7 +304,7 @@
           return;
         }
         if (isNumField(f) && !(num(v) > 0)) errors.push(f.label + '需大于 0');
-        if (f.type === 'select' && optionValues(f).length && optionValues(f).indexOf(String(v)) < 0) {
+        if ((f.type === 'select' || f.type === 'name') && optionValues(f).length && optionValues(f).indexOf(String(v)) < 0) {
           errors.push(f.label + '只能选择：' + optionValues(f).join(' / '));
         }
       });

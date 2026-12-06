@@ -1,11 +1,15 @@
 /**
- * 合同文件文本解析（纯 Node.js 内置模块，无第三方依赖）
- * 支持：PDF（文本型，含 ToUnicode CMap）、DOCX / OOXML 型 WPS、DOC / 二进制 WPS（OLE）
+ * 合同文件文本解析
+ * 支持：PDF（文本型含 ToUnicode CMap；图片型走 Windows 内置 OCR 兜底）、
+ *       DOCX / OOXML 型 WPS、DOC / 二进制 WPS（OLE）
  * 返回 { text, chars, format, note }
  */
 'use strict';
 
 const zlib = require('zlib');
+const path = require('path');
+const fs = require('fs');
+const cp = require('child_process');
 
 const MAX_TEXT = 40000;
 
@@ -36,6 +40,38 @@ function finish(text, format, note) {
   };
 }
 
+/* 图片型 PDF 没有文本层；二进制图像流若被当成内容流，会解出大量乱码汉字/假名。
+   用「非空白字符中汉字占比极低且拉丁扩展区字符很多」来判定。 */
+function looksMoji(text) {
+  const raw = String(text || '');
+  const nonSpace = raw.replace(/\s/g, '').length;
+  if (nonSpace < 40) return false;
+  const han = (raw.match(/[\u4e00-\u9fff]/g) || []).length;
+  const moji = (raw.match(/[\u00a1-\u00bf\u00c0-\u00ff]/g) || []).length;
+  return han / nonSpace < 0.05 && moji > 8;
+}
+
+/* Windows 内置 OCR：Node 把 PDF 内嵌的 JPEG 页面图送给 Python 助手。
+   依赖随工程附带（ocr/winrt_libs），失败时返回空串并由调用方给出明确提示。 */
+function ocrImage(buf) {
+  if (process.platform !== 'win32') return '';
+  const helper = path.join(__dirname, 'ocr', 'ocr_windows.py');
+  if (!fs.existsSync(helper)) return '';
+  try {
+    const env = Object.assign({}, process.env, {
+      PYTHONPATH: path.join(__dirname, 'ocr', 'winrt_libs')
+    });
+    const r = cp.spawnSync(process.env.PYTHON || 'python', [helper], {
+      input: buf, env: env, timeout: 60000, maxBuffer: 4 * 1024 * 1024,
+      windowsHide: true
+    });
+    if (r.error || r.status !== 0) return '';
+    return String(r.stdout || '').trim();
+  } catch (e) {
+    return '';
+  }
+}
+
 function tryInflate(buf) {
   const opts = [{}, { finishFlush: zlib.constants.Z_SYNC_FLUSH }];
   for (const o of opts) {
@@ -43,6 +79,35 @@ function tryInflate(buf) {
     try { return zlib.inflateRawSync(buf, o); } catch (e) { /* next */ }
   }
   return null;
+}
+
+/* PDF 内容流常用 ASCII85Decode + FlateDecode 串联（如 reportlab 生成的合同）。
+   不解码时 inflate 会失败，整份 PDF 被误判为「扫描件」。 */
+function ascii85Decode(buf) {
+  const s = buf.toString('latin1').replace(/\s+/g, '').replace(/^<~/, '');
+  const end = s.indexOf('~>');
+  const body = end >= 0 ? s.slice(0, end) : s;
+  const out = [];
+  let g = [];
+  function flush(last) {
+    if (!g.length) return;
+    const pad = last ? 5 - g.length : 0;
+    while (g.length < 5) g.push(84);
+    let v = 0;
+    for (const d of g) v = v * 85 + d;
+    const bytes = [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+    for (let i = 0; i < 4 - pad; i++) out.push(bytes[i]);
+    g = [];
+  }
+  for (const ch of body) {
+    if (ch === 'z' && !g.length) { out.push(0, 0, 0, 0); continue; }
+    const c = ch.charCodeAt(0);
+    if (c < 33 || c > 117) continue;
+    g.push(c - 33);
+    if (g.length === 5) flush(false);
+  }
+  flush(true);
+  return out.length ? Buffer.from(out) : null;
 }
 
 /* ============================ PDF ============================ */
@@ -249,21 +314,35 @@ function parsePdf(buf) {
     if (head[start] === '\n') start++;
     const e = head.indexOf('endstream', start);
     if (e < 0) break;
-    const dict = head.slice(Math.max(0, s - 800), s);
+    /* 只取本流自己的字典：固定回看 800 字符会把上一个流的 /Filter 带进来，
+       导致 ASCII85+Flate 混排 PDF 的 CMap 被错误解码、中文映射丢失。 */
+    var ds = head.lastIndexOf('<<', s);
+    const dict = ds >= 0 ? head.slice(ds, s) : head.slice(Math.max(0, s - 800), s);
     const raw = buf.slice(start, e);
     streams.push({ dict: dict, raw: raw });
     pos = e + 9;
   }
   const contents = [];
+  const images = [];
   streams.forEach(function (st) {
+    /* 图像流不参与文本提取：DCTDecode 的 JPEG 字节里可能偶然出现 BT/Tj，
+       被当作内容流后会解出整页乱码，掩盖「这是扫描件」的事实。 */
+    if (/\/Subtype\s*\/Image/.test(st.dict) || /\/DCTDecode|\/JPXDecode|\/CCITTFaxDecode/.test(st.dict)) {
+      if (/\/DCTDecode/.test(st.dict) && st.raw.length > 8000) images.push(st.raw);
+      return;
+    }
     let data = st.raw;
+    if (/\/ASCII85Decode/.test(st.dict)) {
+      const a85 = ascii85Decode(data);
+      if (a85) data = a85;
+    }
     if (/\/FlateDecode/.test(st.dict)) {
       const inf = tryInflate(data);
       if (inf) data = inf;
     }
     const t = data.toString('latin1');
     if (/beginbfchar|beginbfrange/.test(t)) parseCMap(t, map);
-    if (/\bBT\b/.test(t) && /(Tj|TJ)/.test(t) && !/beginbfchar|beginbfrange/.test(t)) contents.push(t);
+    if (/\bBT\b/.test(t) && /(Tj|TJ)/.test(t) && !/beginbfchar|beginbfrange/.test(t) && !looksMoji(t)) contents.push(t);
   });
   let text = '';
   contents.forEach(function (c) { text += extractPdfText(c, map) + '\n'; });
@@ -276,8 +355,22 @@ function parsePdf(buf) {
     if (l.length > 3) seen[l] = 1;
     uniq.push(l);
   });
-  const out = uniq.join('\n');
-  const note = out ? ('已从 PDF 提取文本（' + Object.keys(map).length + ' 个字符映射）') : 'PDF 未包含可提取的文本层，可能为扫描件或图片型 PDF';
+  let out = uniq.join('\n');
+  let note = out ? ('已从 PDF 提取文本（' + Object.keys(map).length + ' 个字符映射）') : 'PDF 未包含可提取的文本层，可能为扫描件或图片型 PDF';
+
+  /* 扫描件兜底：无文本层或文本明显乱码时，取页面 JPEG 走 OCR。
+     只取最大的一张（整页扫描图），跳过印章等小图，避免识别噪声。 */
+  if ((!out || looksMoji(out)) && images.length) {
+    images.sort(function (a, b) { return b.length - a.length; });
+    const ocr = ocrImage(images[0]);
+    if (ocr) {
+      out = normalizeOcrSpacing(ocr);
+      note = '图片型 PDF 已通过 Windows 内置中文 OCR 识别，请逐项核对识别结果';
+    } else {
+      out = '';
+      note = '图片型 PDF 未能完成 OCR（本机未安装 Windows 中文 OCR 或依赖缺失）。请改传可复制文字的 PDF，或手动填写';
+    }
+  }
   return finish(out, 'pdf', note);
 }
 
@@ -700,8 +793,26 @@ function flatText(text) {
     .join('\n');
 }
 
+function halfWidth(s) {
+  return String(s == null ? '' : s).replace(/[\uFF10-\uFF19]/g, function (c) {
+    return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+  }).replace(/[．。]/g, '.').replace(/[，]/g, ',');
+}
+
+/* Windows OCR 会在每个汉字后加空格，并把编号里的分隔符读成「· / 、 / ．」。
+   这里只做无损归并；空白类均排除换行，避免把不同行合并导致行首锚点失效。 */
+function normalizeOcrSpacing(s) {
+  const G = '[ \\t\\u00a0\\u3000]';
+  return String(s == null ? '' : s)
+    .replace(new RegExp('([\\u4e00-\\u9fff])' + G + '+(?=[\\u4e00-\\u9fff])', 'g'), '$1')
+    .replace(new RegExp('([\\u4e00-\\u9fff])' + G + '*([：:，,。；;）)])' + G + '*', 'g'), '$1$2')
+    .replace(new RegExp('([：:，,。；;（(])' + G + '+(?=[\\u4e00-\\u9fff])', 'g'), '$1')
+    .replace(new RegExp('([A-Za-z0-9])' + G + '*[·．、]' + G + '*(?=[A-Za-z0-9])', 'g'), '$1-')
+    .replace(new RegExp('([A-Za-z0-9])' + G + '+([A-Za-z0-9])', 'g'), '$1$2');
+}
+
 function cnDate(s) {
-  var m = String(s || '').match(/(\d{4})\s*[年\-\/\.]\s*(\d{1,2})\s*[月\-\/\.]\s*(\d{1,2})/);
+  var m = halfWidth(s).match(/(\d{4})\s*[年\-\/\.]\s*(\d{1,2})\s*[月\-\/\.]\s*(\d{1,2})/);
   if (!m) return '';
   var mo = parseInt(m[2], 10), dd = parseInt(m[3], 10);
   if (!(mo >= 1 && mo <= 12) || !(dd >= 1 && dd <= 31)) return '';
@@ -709,13 +820,26 @@ function cnDate(s) {
 }
 
 function numClean(s) {
-  var n = parseFloat(String(s == null ? '' : s).replace(/[,，\s]/g, ''));
+  var n = parseFloat(halfWidth(s).replace(/[,\s]/g, ''));
   return isFinite(n) ? n : 0;
 }
 
 function extractContractFields(text) {
   /* 本公司固定为供方；兜底识别时用来排除「自己」 */
   var ISSUER_NAME = '宁夏纬坤寰宸工贸有限公司';
+  /* OCR 漏字（如「工有限公司」少一个「贸」）时也要把本公司排除，避免误代入往来单位 */
+  function nearIssuer(v) {
+    var s = String(v || '').replace(/\s/g, '');
+    if (!s) return false;
+    if (s === ISSUER_NAME || ISSUER_NAME.indexOf(s) >= 0 || s.indexOf(ISSUER_NAME) >= 0) return true;
+    if (Math.abs(s.length - ISSUER_NAME.length) > 1) return false;
+    var i = 0, miss = 0;
+    for (var j = 0; j < ISSUER_NAME.length && i < s.length; j++) {
+      if (ISSUER_NAME.charAt(j) === s.charAt(i)) i++;
+      else miss++;
+    }
+    return miss + (s.length - i) <= 1;
+  }
   /* 保留换行：字段取值不得跨行；同一行内的多个「标签：值」由 cutValue 切断 */
   var src = flatText(text);
   var fields = {};
@@ -752,7 +876,7 @@ function extractContractFields(text) {
     var out = [];
     all.forEach(function (x) {
       var n = companyName(x);
-      if (n && n !== ISSUER_NAME && out.indexOf(n) < 0) out.push(n);
+      if (n && !nearIssuer(n) && out.indexOf(n) < 0) out.push(n);
     });
     return out;
   }
@@ -791,6 +915,8 @@ function extractContractFields(text) {
     var noM = src.match(/([A-Z]{2,8}(?:-[A-Za-z0-9]{1,12}){1,6})/);
     if (noM) noVal = noM[1];
   }
+  /* Windows OCR 常把该字体下的 W 读成 vK；仅修正「NXWK」这一固定前缀，不改动其他编号 */
+  if (noVal) noVal = noVal.replace(/(NX)[-.]?vK(?=\d)/i, '$1WK');
   put('no', noVal, '合同编号');
 
   var d = cnDate(pick([
@@ -832,7 +958,7 @@ function extractContractFields(text) {
     var comps = pickCompanyCompany();
     if (comps.length) partyName = comps[0];
   }
-  if (partyName && partyName === ISSUER_NAME) partyName = '';
+  if (partyName && nearIssuer(partyName)) partyName = '';
   put('party', partyName, '需方');
 
   put('place', pick([/(?:签订地点|签约地点|签订地)[\s：:]*([^\n，,；;]{2,20})/]), '签订地点');
@@ -868,9 +994,16 @@ function extractContractFields(text) {
   }
   put('product', productVal, '产品名称');
 
-  put('spec', (tp && tp.spec) || pick([
+  /* OCR 表格会把相邻格的大写金额读成规格；这类中文金额串不是有效规格，直接留空 */
+  function validSpec(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (!s) return '';
+    return /^[零壹贰叁肆伍陆柒捌玖拾佰仟万亿元整角分]+$/.test(s) ? '' : s;
+  }
+  var specVal = (tp && tp.spec) || pick([
     /(?:规格型号|规格|型号)[\s：:]*([^\n，,；;]{1,30})/
-  ]), '规格');
+  ]);
+  put('spec', validSpec(specVal), '规格');
 
   put('gran', pick([/(?:粒度|粒径)[\s：:]*([^\n，,；;]{1,20})/]), '粒度');
 
@@ -908,6 +1041,76 @@ function extractContractFields(text) {
   put('address', pick([/(?:注册地址|通讯地址|地址|住所)[\s：:]*([^\n，,；;]{4,60})/]), '地址');
   put('contact', pick([/(?:联系人|委托代理人|经办人)[\s：:]*([^\n，,；;]{2,20})/]), '联系人');
 
+  /* ---------- 第二遍：采购单版式容错 ----------
+     PDF 常把标签字距拉开（如「合 同 编 号」），或把标签与值拆在相邻两行。
+     第一遍只认「标签：值」，这里补齐这两类版式；只填仍为空的字段，不覆盖已识别结果。 */
+  function spacedLabels(labels) {
+    return labels.map(function (word) {
+      return String(word).split('').map(function (ch) {
+        /* 括号等正则元字符必须转义，否则会占用捕获组，导致 kv() 取错值 */
+        return /[\u4e00-\u9fff]/.test(ch) ? ch + '[\\s\\u3000]*' : ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }).join('');
+    }).join('|');
+  }
+  function kv(labels, valuePat) {
+    var pat = spacedLabels(labels);
+    var val = valuePat || '[^\\n]{1,60}';
+    var re = new RegExp('(?:^|\\n)[\\s\\u3000]*(?:' + pat + ')[\\s\\u3000]*[:：]?[\\s\\u3000]*(' + val + ')', 'gm');
+    var m;
+    while ((m = re.exec(src))) {
+      var v = cutValue(m[1]);
+      if (v) return v;
+    }
+    /* 标签单独占一行、值在下一行：PDF 表格拆行时常见 */
+    var re2 = new RegExp('(?:^|\\n)[\\s\\u3000]*(?:' + pat + ')[\\s\\u3000]*[:：]?[\\s\\u3000]*\\n[\\s\\u3000]*(' + val + ')', 'gm');
+    while ((m = re2.exec(src))) {
+      var v2 = cutValue(m[1]);
+      if (v2) return v2;
+    }
+    return '';
+  }
+  /* 标签行带单位、数值独占下一行时，按行号直接取下一行的数字 */
+  function kvNextNum(labels) {
+    var lines = src.split('\n');
+    for (var i = 0; i < lines.length - 1; i++) {
+      var hit = labels.some(function (l) { return lines[i].indexOf(l) >= 0; });
+      if (!hit || /\d/.test(lines[i])) continue;
+      var m = lines[i + 1].match(/^\s*([\d\uFF10-\uFF19,，．.]{1,12})/);
+      if (m) return m[1];
+    }
+    return '';
+  }
+  function kvCompany(labels) {
+    var v = companyName(kv(labels, '[^\\n，,；;]{2,40}'));
+    if (v && !/^(需方|乙方|供方|甲方|买方|卖方)/.test(v)) return v;
+    return '';
+  }
+  function fill(key, val, label) { if (!fields[key] && val) put(key, val, label); }
+  fill('no', kv(['采购合同编号', '合同编号', '合同编码', '协议编号', '采购单号', '订单号', '合同号', '编号'], '[A-Za-z0-9][A-Za-z0-9\\-_\\/.]{3,39}'), '合同编号');
+  fill('date', cnDate(kv(['签订日期', '签订时间', '签约日期', '签署日期', '采购日期', '制单日期'], '[^\\n]{6,24}')), '签订日期');
+  /* 公司名显式标签优先于第一遍的「取文中第一家公司」启发式：
+     启发式会把采购合同里的供方误记为需方，导致带入的往来单位相反。 */
+  var supLabel = kvCompany(['供货单位', '供应商', '供方', '卖方', '甲方']);
+  var partyLabel = kvCompany(['采购单位', '购货单位', '需方', '买方', '客户', '乙方']);
+  /* 供方可以是本公司（销售合同），只有需方才排除本公司 */
+  if (partyLabel && nearIssuer(partyLabel)) partyLabel = '';
+  if (supLabel) { fields.supplier = supLabel; if (hits.indexOf('供方') < 0) hits.push('供方'); }
+  if (partyLabel) { fields.party = partyLabel; if (hits.indexOf('需方') < 0) hits.push('需方'); }
+  fill('product', kv(['产品名称', '货物名称', '商品名称', '物料名称', '品名'], '[^\\n]{1,20}'), '产品名称');
+  fill('spec', validSpec(kv(['规格型号', '规格', '型号'], '[^\\n]{1,30}')), '规格');
+  fill('gran', kv(['粒度', '粒径'], '[^\\n]{1,20}'), '粒度');
+  fill('qty', numClean(kv(['合同数量', '供货数量', '采购数量', '合同吨位', '数量', '吨位'], '[\\d\\uFF10-\\uFF19,，．.]{1,12}')) || '', '数量');
+  fill('price', numClean(kv(['含税单价', '单价', '价格'], '[\\d\\uFF10-\\uFF19,，．.]{1,12}')) || '', '单价');
+
+  /* OCR 表格常把「单价（元／吨）」「数量（吨）」和数值拆成上下两行；
+     标签里带单位时也要一起匹配，否则下一行取值的分支不会命中。 */
+  if (!fields.qty) {
+    fill('qty', numClean(kv(['合同数量', '数量（吨）', '数量(吨)', '数量', '吨位'], '[\\d\\uFF10-\\uFF19,，．.]{1,12}') || kvNextNum(['数量'])) || '', '数量');
+  }
+  if (!fields.price) {
+    fill('price', numClean(kv(['含税单价', '单价（元／吨）', '单价(元/吨)', '单价'], '[\\d\\uFF10-\\uFF19,，．.]{1,12}') || kvNextNum(['单价'])) || '', '单价');
+  }
+
   var raw = String(text || '');
   var bad = (raw.match(/\ufffd/g) || []).length;
   var nonSpace = raw.replace(/\s/g, '').length;
@@ -918,7 +1121,23 @@ function extractContractFields(text) {
   else if (bad > 0) warn = '文件文字存在缺字，提取结果可能不准确，请逐项核对';
   else if (nonSpace > 40 && han / nonSpace < 0.05 && moji > 8) warn = '文件文字编码异常（疑似中文乱码），提取结果可能不可用，建议改传可复制文字的 PDF 或 WPS 原件';
 
-  return { fields: fields, hits: hits, warn: warn, chars: raw.replace(/\s/g, '').length };
+  /* 采购单落库需要的七个字段：未匹配项明确返回，由前端列出并留空手工补填 */
+  var RECORD_KEYS = ['no', 'party', 'product', 'spec', 'gran', 'qty', 'price'];
+  var unmatched = RECORD_KEYS.filter(function (k) {
+    if (k === 'party') {
+      return !fields.party && !(fields.supplier && fields.supplier !== ISSUER_NAME);
+    }
+    return !fields[k];
+  });
+  if (!warn && unmatched.length === RECORD_KEYS.length) {
+    warn = '已读取正文，但未匹配到采购单关键字段（合同编号 / 往来单位 / 品类 / 规格 / 粒度 / 合同吨位 / 单价）';
+  }
+
+  return {
+    fields: fields, hits: hits, warn: warn, chars: raw.replace(/\s/g, '').length,
+    matched: RECORD_KEYS.filter(function (k) { return unmatched.indexOf(k) < 0; }),
+    unmatched: unmatched
+  };
 }
 
 /* ============================ 入口 ============================ */
@@ -965,5 +1184,6 @@ function parseDoc(buf, name) {
 
 module.exports = {
   parseDoc: parseDoc, parsePdf: parsePdf, parseZipDoc: parseZipDoc, parseOleDoc: parseOleDoc,
-  cleanText: cleanText, extractContractFields: extractContractFields, cnDate: cnDate
+  cleanText: cleanText, extractContractFields: extractContractFields, cnDate: cnDate,
+  ascii85Decode: ascii85Decode
 };

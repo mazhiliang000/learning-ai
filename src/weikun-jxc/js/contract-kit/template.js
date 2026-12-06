@@ -64,10 +64,14 @@
       hint: '可点选日期，也可直接输入（YYYY-MM-DD）；与签订日期各自独立' },
     /* 以下按磅单表头顺序排列，界面与预览/导出逐列对应 */
     { key: 'carNo', label: '车号', type: 'text', group: 'weigh', cell: 'A7' },
-    { key: 'product', label: '名称', type: 'select', group: 'weigh', required: true, cell: 'B7',
-      options: (typeof window !== 'undefined' && window.ProductTaxonomy ? window.ProductTaxonomy.PRODUCT_NAMES : ['硅铁', '硅锰', '煤质增碳剂', '低氮增碳剂']) },
-    { key: 'spec', label: '规格', type: 'text', group: 'weigh', cell: 'C7',
-      placeholder: '如 硅粒 / 硅粉', listFrom: 'legacy' },
+    /* 名称按「品类/规格」配置：可见字段只有 name，product / spec 隐藏保存，预览与导出列不变 */
+    { key: 'name', label: '名称（品类/规格）', type: 'name', group: 'weigh', required: true,
+      hint: '按品类选择品种；名称与规格自动套用所选品种，保存时拆分保存' },
+    { key: 'product', type: 'hidden', group: 'weigh', cell: 'B7' },
+    { key: 'spec', type: 'hidden', group: 'weigh', cell: 'C7' },
+    /* 粒度按统一九档配置选择；模板未设单元格，仅入库与列表展示 */
+    { key: 'gran', label: '粒度', type: 'select', group: 'weigh',
+      options: (typeof window !== 'undefined' && window.ProductTaxonomy ? window.ProductTaxonomy.GRAN_OPTIONS : ['0-3', '1-3', '3-8', '3-10', '10-60', '3-5', '自然块', '10-70', '0.2-0.8']) },
     { key: 'gross', label: '毛重（吨）', type: 'number', group: 'weigh', cell: 'D7' },
     { key: 'tare', label: '皮重（吨）', type: 'number', group: 'weigh', cell: 'E7' },
     { key: 'net', label: '净重（吨）', type: 'number', group: 'weigh', cell: 'F7' },

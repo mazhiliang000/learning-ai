@@ -208,6 +208,7 @@ const data = () => JSON.parse(store['wk_trial_data_v1'] || '{}');
   els['nc-no'].value = 'WKHC-SF-20261130-88';
   overrides.party = '河南视鑫供应链有限责任公司';
   overrides.product = '硅铁';
+  overrides.name = '硅铁/袋装';
   W.saveNewContract();
   d = data();
   ok((d.contracts || []).some(c => c.docType === 'weigh' && c.no === 'WKHC-SF-20261130-88'), '手输合同编号可保存磅单');

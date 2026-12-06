@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const contract = require('./contract');
+const taxonomy = require('./js/product-taxonomy');
 
 const WEIGH_TEMPLATE = path.join(__dirname, 'assets', '过磅单.xlsx');
 
@@ -74,9 +75,15 @@ function generateWeighSlip(p) {
   if (loadDate) sheet = contract.setCell(sheet, 'B5', contract.excelSerial(loadDate), 'number');
   if (p.cert) sheet = contract.setCell(sheet, 'F5', p.cert, 'text');
   if (p.carNo) sheet = contract.setCell(sheet, 'A7', p.carNo, 'text');
-  if (p.product) sheet = contract.setCell(sheet, 'B7', p.product, 'text');
+  /* 名称/规格以所选品种为准，历史连字符写法先归一为「品类/规格」再拆列，
+     保证 Excel 与页面磅单预览的字段、格式完全一致。 */
+  const combined = taxonomy.normalizeName(p.name || taxonomy.combineName(p.product, p.spec));
+  const parts = taxonomy.splitName(combined);
+  const product = parts.product || String(p.product || '').trim();
+  const spec = parts.spec || String(p.spec || '').trim();
+  if (product) sheet = contract.setCell(sheet, 'B7', product, 'text');
   /* 模板只有「规格」一列；粒度无独立列，合并为「规格 粒度」输出，避免丢信息 */
-  const specText = [String(p.spec || '').trim(), String(p.gran || '').trim()].filter(Boolean).join(' ');
+  const specText = [spec, String(p.gran || '').trim()].filter(Boolean).join(' ');
   if (specText) sheet = contract.setCell(sheet, 'C7', specText, 'text');
   sheet = contract.setCell(sheet, 'D7', gross, 'number');
   sheet = contract.setCell(sheet, 'E7', tare, 'number');

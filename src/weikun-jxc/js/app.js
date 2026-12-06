@@ -222,7 +222,17 @@
     /* 银行流水已完整下线：数据里的历史字段一并清除，避免 JSON 备份继续携带 */
     if (d.bankflows !== undefined) delete d.bankflows;
     /* 产品口径迁移：产品名称 → 规格、规格 → 粒度（幂等，只搬一次） */
-    if (window.ProductTaxonomy) window.ProductTaxonomy.migrate(d);
+    if (window.ProductTaxonomy) {
+      window.ProductTaxonomy.migrate(d);
+      /* 历史备份/导入中的连字符名称统一改写为斜杠写法，显示与导出口径一致 */
+      if (window.ProductTaxonomy.normalizeName) {
+        ['records', 'contracts', 'invoices', 'products'].forEach(function (key) {
+          (d[key] || []).forEach(function (o) {
+            if (o && typeof o.name === 'string') o.name = window.ProductTaxonomy.normalizeName(o.name);
+          });
+        });
+      }
+    }
     if (!d.products) d.products = window.deriveProducts(d.records);
     // 旧版本数据兼容：补齐文件归档与开票字段，不改动任何已有值
     (d.records || []).forEach(function (r) {
@@ -1076,8 +1086,11 @@
     $('f-no').value = r ? (r.no || '') : '';
     $('f-contract').value = r ? (r.contract || '') : '';
     $('f-party').value = r ? (r.party || '') : '';
-    $('f-product').value = r ? (r.product || (window.PRODUCT_NAMES[0] || '硅铁')) : (window.PRODUCT_NAMES[0] || '硅铁');
-    $('f-spec').value = r ? (r.spec || '') : '';
+    var defProduct = window.PRODUCT_NAMES[0] || '硅铁';
+    var TProd = window.ProductTaxonomy || {};
+    var defSpec = TProd.specOptions ? (TProd.specOptions(defProduct)[0] || '') : '';
+    $('f-product').value = r ? (r.product || defProduct) : defProduct;
+    $('f-spec').value = r ? (r.spec || '') : defSpec;
     $('f-gran').value = r ? (r.gran || '') : '';
     $('f-qty').value = r ? num(r.qty) : 0;
     $('f-actualQty').value = r && r.actualQty !== '' && r.actualQty != null ? r.actualQty : '';
@@ -1127,6 +1140,49 @@
         ? '当前按磅单/实际吨位汇总：' + qty(shipped) + ' 吨（保存后以磅单为准；也可直接手填）'
         : '手工指定，不再随磅单变动';
     }
+    /* 名称下拉由隐藏的 product / spec 派生；任何联动带入后都在这里同步显示值 */
+    syncRecordName();
+  }
+
+  /* 名称 = 品类/规格：隐藏字段 → 可见下拉 */
+  function syncRecordName() {
+    var sel = $('f-name');
+    if (!sel) return;
+    var p = $('f-product') ? $('f-product').value : '';
+    var s = $('f-spec') ? $('f-spec').value : '';
+    var T = window.ProductTaxonomy || {};
+    var name = T.combineName ? T.combineName(p, s) : (p && s ? p + '/' + s : p);
+    if (!name) return;
+    var exists = false;
+    if (sel.options) {
+      for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === name) { exists = true; break; }
+      /* 未配置规格的裸品类不作为临时选项：下拉只允许配置过的组合，避免误选 */
+      if (!exists && name.indexOf('/') < 0 && name.indexOf('-') < 0) { sel.value = ''; return; }
+      /* 历史规格不在配置清单时补一个临时选项，避免编辑旧账时空值 */
+      if (!exists && sel.appendChild) {
+        var opt = document.createElement('option');
+        opt.value = name; opt.textContent = name;
+        sel.appendChild(opt);
+      }
+    }
+    sel.value = name;
+  }
+
+  /* 用户选择「品类/规格」后拆回两个隐藏字段，保存链路无需改动 */
+  function onRecordNameChange() {
+    var sel = $('f-name');
+    if (!sel) return;
+    var T = window.ProductTaxonomy || {};
+    var parts = T.splitName ? T.splitName(sel.value) : { product: sel.value, spec: '' };
+    if ($('f-product')) $('f-product').value = parts.product;
+    if ($('f-spec')) $('f-spec').value = parts.spec;
+    /* 粒度随品类重置：上品类的粒度对新品类无意义 */
+    var gran = $('f-gran');
+    if (gran && parts.product && (T.specOptions ? T.specOptions(parts.product).length : 0)) {
+      var allowed = T.GRAN_OPTIONS || [];
+      if (gran.value && allowed.indexOf(gran.value) < 0) gran.value = '';
+    }
+    calcForm();
   }
 
   /* 表单场景下按合同编号估算已出数量（不依赖 state 中是否已保存本次输入） */
@@ -1722,6 +1778,18 @@
     var K = ncModules();
     if (!ncState.template || !K.Forms) return {};
     var v = K.Forms.read($('nc-fields'), ncState.template.fields);
+    /* 磅单「名称」为品类-规格组合值；读取时拆回 product / spec 两列，落库口径不变 */
+    if (ncState.docType === 'weigh') {
+      var T = window.ProductTaxonomy || {};
+      if (!v.name && v.product) {
+        v.name = T.combineName ? T.combineName(v.product, v.spec) : v.product;
+      }
+      if (v.name) {
+        var parts = T.splitName ? T.splitName(v.name) : { product: v.name, spec: '' };
+        v.product = parts.product;
+        v.spec = parts.spec || '';
+      }
+    }
     /* 供方固定为本公司（「我方身份」选择已移除），防止手改或读取差异造成角色错乱 */
     if (ncState.docType !== 'weigh') v.supplier = ISSUER;
     v.no = ($('nc-no') ? $('nc-no').value : '').trim();
@@ -1828,6 +1896,10 @@
     if (!K.Forms) return;
     var vals = values || {};
     vals.supplier = ISSUER;
+    if (ncState.docType === 'weigh' && !vals.name && vals.product) {
+      var TF = window.ProductTaxonomy || {};
+      vals.name = TF.combineName ? TF.combineName(vals.product, vals.spec) : vals.product;
+    }
     K.Forms.render($('nc-fields'), ncState.template.fields, vals, {
       skip: ['no', 'date'],
       clients: ncState.readonly ? null : clientDirectory(),
@@ -1868,6 +1940,15 @@
       if (t && typeof t.getAttribute === 'function' && t.getAttribute('data-ck') === 'party' && ncState.docType !== 'weigh') {
         var hit = ncFindClient(t.value);
         if (hit) ncApplyClient(hit);
+      }
+      /* 磅单选择「品类/规格」后同步隐藏字段：名称、规格即时代入预览与保存值 */
+      if (t && typeof t.getAttribute === 'function' && t.getAttribute('data-ck') === 'name' && ncState.docType === 'weigh') {
+        var TF = window.ProductTaxonomy || {};
+        var selParts = TF.splitName ? TF.splitName(t.value) : { product: t.value, spec: '' };
+        ['product', 'spec'].forEach(function (key) {
+          var hidden = box.querySelector('[data-ck="' + key + '"]');
+          if (hidden) hidden.value = selParts[key] || '';
+        });
       }
       onNewFieldInput();
     };
@@ -2450,20 +2531,38 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: name, dataBase64: b64 })
       }).then(function (r) { return r.json(); }).then(function (res) {
-        if (!res || !res.ok) { say((res && (res.note || res.error)) || '合同解析失败', true); return; }
-        var n = applyRecordContractFields(res.fields || {});
+        if (!res || !res.ok) {
+          say('《' + name + '》解析失败：' + ((res && (res.note || res.error)) || '服务未返回解析结果') + '。请核对文件后重试，或直接手动填写。', true);
+          return;
+        }
+        var fields = res.fields || {};
+        var n = applyRecordContractFields(fields);
+        /* 明确告知命中项与未命中项：未命中字段一律留空，不写入猜测值 */
+        var LABELS = { no: '合同编号', party: '往来单位', product: '品类', spec: '规格', gran: '粒度', qty: '合同吨位', price: '单价' };
+        var unmatched = res.unmatched;
+        if (!Array.isArray(unmatched)) {
+          unmatched = Object.keys(LABELS).filter(function (k) {
+            return !fields[k] && String(fields[k] !== undefined ? fields[k] : '') === '';
+          });
+        }
+        var miss = unmatched.map(function (k) { return LABELS[k] || k; });
+        var chars = num(res.chars);
         if (n === 0) {
-          /* 0 项时把原因说清楚，避免用户只看到「带入 0 项」不知所措 */
-          var chars = num(res.chars);
           if (!chars) {
-            say('未能读取《' + name + '》的文字：多为扫描件/图片型 PDF。请改传可复制文字的 PDF，或用 WPS「另存为」Word / Excel 后重试；也可直接手动填写。', true);
+            say('未能读取《' + name + '》的文字：多为扫描件/图片型 PDF。请改传可复制文字的 PDF，或用 WPS「另存为」Word / Excel 后重试；表单已保留手工填写。', true);
           } else {
-            say('已读取 ' + chars + ' 字，但未识别到合同字段（模板差异较大）。请手动填写；如合同为 Word / Excel，可优先上传原文件。', true);
+            say('已读取 ' + chars + ' 字，但未匹配到任何采购字段：' + (miss.join('、') || '关键字段') + '。请按原文手工填写；也可上传 Word / Excel 原件重试。', true);
           }
           return;
         }
-        if (res.warn) { say('已带入 ' + n + ' 项；' + res.warn, true); return; }
-        say('已从《' + name + '》带入 ' + n + ' 项，请核对；实际吨位请手动输入');
+        /* 只列采购单真正使用的 7 个字段，避免把开户行等附加命中混进「带入项」 */
+        var matchedKeys = Array.isArray(res.matched) ? res.matched : Object.keys(LABELS).filter(function (k) {
+          return fields[k] !== undefined && fields[k] !== '';
+        });
+        var head = '已从《' + name + '》带入 ' + n + ' 项（' + matchedKeys.map(function (k) { return LABELS[k] || k; }).join('、') + '）';
+        if (miss.length) head += '；未匹配：' + miss.join('、') + '，请手工补填';
+        if (res.warn) head += '；' + res.warn;
+        say(head + '。请逐项核对，实际吨位请手动输入', !!res.warn);
       }).catch(function () { say('解析请求失败，请确认本地服务已启动', true); });
     };
     reader.onerror = function () { say('文件读取失败，请重试', true); };
@@ -2496,11 +2595,25 @@
       product = (window.ProductTaxonomy && window.ProductTaxonomy.mapProduct)
         ? window.ProductTaxonomy.mapProduct(product) : window.PRODUCT_NAMES[0];
     }
-    set('f-product', product);
-    set('f-spec', spec);
-    set('f-gran', gran);
+    /* 新口径下「规格」是袋装/硅粒等品类内规格；若 PDF 把粒度写在规格栏，自动归位 */
+    var granList = (window.ProductTaxonomy && window.ProductTaxonomy.GRAN_OPTIONS) || [];
+    if (product && spec && !gran && granList.indexOf(spec) >= 0) {
+      gran = spec; spec = '';
+    }
+    /* 上传解析属于整体带入：未识别的品类/规格/粒度必须清空，不能沿用表单默认值 */
+    function setExact(id, v) {
+      var el = $(id);
+      if (!el) return;
+      el.value = v == null ? '' : v;
+      if (v) n++;
+    }
+    setExact('f-product', product);
+    setExact('f-spec', spec);
+    setExact('f-gran', gran);
     set('f-qty', f.qty);
     set('f-price', f.price);
+    /* 隐藏字段被带入后同步可见的名称下拉，避免显示值与保存值不一致 */
+    if (typeof syncRecordName === 'function') syncRecordName();
     calcForm();
     return n;
   }
@@ -3323,12 +3436,23 @@
     (state.data.contracts || []).forEach(function (c) { if (c.spec) specSet.push(c.spec); });
     (state.data.records || []).forEach(function (r) { if (r.spec) specSet.push(r.spec); });
     fill('specList', specSet.filter(function (v, i, a) { return v && a.indexOf(v) === i; }));
-    // 粒度：历史规格 + 合同/单据/档案中已有值
+    // 粒度：配置清单 + 历史数据中的旧值（旧账仍可编辑，不强行改写）
     var granSet = (window.GRAN_NAMES || []).slice();
     (state.data.contracts || []).forEach(function (c) { if (c.gran) granSet.push(c.gran); });
     (state.data.records || []).forEach(function (r) { if (r.gran) granSet.push(r.gran); });
     (state.data.products || []).forEach(function (p) { if (p.gran) granSet.push(p.gran); });
-    fill('granList', granSet.filter(function (v, i, a) { return v && a.indexOf(v) === i; }));
+    var granSel = $('f-gran');
+    if (granSel && granSel.tagName === 'SELECT') {
+      var curGran = granSel.value;
+      var vals = granSet.filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+      if (curGran && vals.indexOf(curGran) < 0) vals.push(curGran);
+      granSel.innerHTML = vals.map(function (v) {
+        return '<option value="' + esc(v) + '">' + esc(v) + '</option>';
+      }).join('');
+      granSel.value = curGran || '';
+    } else {
+      fill('granList', granSet.filter(function (v, i, a) { return v && a.indexOf(v) === i; }));
+    }
     // 合同列表下拉（制作合同里的合同编号 datalist + 销售单的合同 datalist）
     var conNos = (state.data.contracts || []).filter(function (c) { return c.docType !== 'weigh'; }).map(function (c) { return c.no; }).filter(function (v) { return v; });
     state.data.records.forEach(function (r) { if (r.contract) conNos.push(r.contract); });
@@ -3619,6 +3743,8 @@
   window.refreshLinkContractOptions = refreshLinkContractOptions;
   window.uploadContractDoc = uploadContractDoc;
   window.uploadRecordContract = uploadRecordContract;
+  window.onRecordNameChange = onRecordNameChange;
+  window.syncRecordName = syncRecordName;
   window.applyRecordContractFields = applyRecordContractFields;
   window.openNewWeigh = openNewWeigh;
   window.renderWeigh = renderWeigh;

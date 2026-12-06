@@ -137,7 +137,8 @@
           /* date=签订日期（合同时间）；loadDate=装车时间（独立录入），两者不可混用 */
           phone: values.contact, loadDate: values.loadDate || '', cert: values.cert,
           carNo: values.carNo,
-          product: values.product, spec: values.spec, gran: values.gran,
+          /* name 为「品类/规格」组合值，服务端据此拆出名称与规格两列 */
+          name: values.name, product: values.product, spec: values.spec, gran: values.gran,
           gross: values.gross, tare: values.tare, net: values.net,
           impurity: values.impurity, packing: values.packing,
           actual: values.actualWeight, note: values.note

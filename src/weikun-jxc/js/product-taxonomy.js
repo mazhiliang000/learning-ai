@@ -20,6 +20,64 @@
 
   var PRODUCT_NAMES = ['硅铁', '硅锰', '煤质增碳剂', '低氮增碳剂'];
 
+  /* 2026-12-06：名称显示口径 = 品类/规格（斜杠）。
+   * 规格按品类配置；未配置品类的规格保持自由录入，不擅自推断。
+   * 煤质增碳剂仅识别 90、92 两个品种；硅锰清单末项由「硅锰粉粉」更正为「硅锰粉」。 */
+  var SPEC_BY_PRODUCT = {
+    '硅铁': ['袋装', '散装', '标块', '硅粒', '硅粉', '除尘粉'],
+    '煤质增碳剂': ['90', '92'],
+    '硅锰': ['袋装', '标块', '硅粒', '硅锰粉']
+  };
+  var GRAN_OPTIONS = ['0-3', '1-3', '3-8', '3-10', '10-60', '3-5', '自然块', '10-70', '0.2-0.8'];
+
+  function specOptions(product) {
+    return (SPEC_BY_PRODUCT[String(product == null ? '' : product)] || []).slice();
+  }
+  function allSpecs() {
+    var out = [];
+    Object.keys(SPEC_BY_PRODUCT).forEach(function (p) {
+      SPEC_BY_PRODUCT[p].forEach(function (s) { if (out.indexOf(s) < 0) out.push(s); });
+    });
+    return out;
+  }
+  /* 名称 → 品类/规格。未配置规格的历史值照样拼接，避免老数据丢失规格信息。 */
+  function combineName(product, spec) {
+    var p = String(product == null ? '' : product).trim();
+    var s = String(spec == null ? '' : spec).trim();
+    if (!p) return '';
+    return s ? p + '/' + s : p;
+  }
+  /* 品类/规格 → { product, spec }。兼容历史连字符写法，读取后不再回写。
+     未知前缀走 mapProduct 兜底，不产生空品类。 */
+  function splitName(value) {
+    var v = String(value == null ? '' : value).trim();
+    if (!v) return { product: '', spec: '' };
+    var hit = PRODUCT_NAMES.filter(function (p) { return v.indexOf(p) === 0; })
+      .sort(function (a, b) { return b.length - a.length; })[0];
+    if (!hit) return { product: mapProduct(v), spec: '' };
+    var rest = v.slice(hit.length).replace(/^[\/／\-—–\s]+/, '').trim();
+    return { product: hit, spec: rest };
+  }
+  /* 把历史连字符名称转成现行斜杠写法；用于展示、导入与导出前的统一归一。 */
+  function normalizeName(value) {
+    var v = String(value == null ? '' : value).trim();
+    if (!v) return '';
+    var parts = splitName(v);
+    return combineName(parts.product, parts.spec);
+  }
+  function nameOptions() {
+    var out = [];
+    PRODUCT_NAMES.forEach(function (p) {
+      var specs = specOptions(p);
+      if (!specs.length) { out.push(p); return; }
+      specs.forEach(function (s) {
+        var n = combineName(p, s);
+        if (out.indexOf(n) < 0) out.push(n);
+      });
+    });
+    return out;
+  }
+
   /* 旧产品名 → 新产品名。硅系（硅粒/硅粉/硅渣/袋装/标准块…）统一归入「硅铁」；
      含「低氮」的增碳剂优先于普通增碳剂判断，避免误归。 */
   function mapProduct(name) {
@@ -102,8 +160,16 @@
     PRODUCT_NAMES: PRODUCT_NAMES,
     /* 历史用过的产品名，作为「规格」候选值 */
     LEGACY_PRODUCT_NAMES: ['硅粒', '硅粉', '硅渣', '袋装自然块', '标准块', '70袋装', '68袋装', '72袋装', '75袋装', '碳化硅', '除尘粉'],
-    /* 历史用过的规格，作为「粒度」候选值 */
-    GRAN_NAMES: ['0-1', '0.2-0.8', '1-3', '3-10', '10-60', '0-3', '3-5', '3-8', '5-8', '袋装自然块', '散装', '瑕疵袋装'],
+    /* 配置规格 + 历史规格：前者用于下拉选择，后者仅作旧账编辑时的候选 */
+    SPEC_NAMES: allSpecs().concat(['硅渣', '袋装自然块', '标准块', '70袋装', '68袋装', '72袋装', '75袋装', '碳化硅']),
+    GRAN_NAMES: GRAN_OPTIONS.slice(),
+    SPEC_BY_PRODUCT: SPEC_BY_PRODUCT,
+    GRAN_OPTIONS: GRAN_OPTIONS.slice(),
+    NAME_OPTIONS: nameOptions(),
+    specOptions: specOptions,
+    combineName: combineName,
+    splitName: splitName,
+    normalizeName: normalizeName,
     mapProduct: mapProduct,
     migrate: migrate,
     migrateItem: migrateItem,

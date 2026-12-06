@@ -83,6 +83,7 @@ els['nc-no'].value = 'WKHC-SF-20261205-01';
 els['nc-date'].value = '2026-12-05';   // 签订日期
 overrides.party = '安阳华鑫冶金耐材有限公司';
 overrides.product = '硅铁';
+overrides.name = '硅铁/袋装';
 overrides.gross = '50.96'; overrides.tare = '15.72';
 overrides.contact = '张三 13800138000';
 overrides.loadDate = '2026-12-04';      // 装车时间（与签订日期不同）
