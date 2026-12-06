@@ -47,6 +47,14 @@
     if (!p) return '';
     return s ? p + '/' + s : p;
   }
+  /* 规格列展示口径：规格在前、粒度在后，中间空格分隔。
+     过磅列表、磅单预览与 Excel 模板共用同一函数，避免某一处遗漏粒度。 */
+  function formatSpec(spec, gran) {
+    var s = String(spec == null ? '' : spec).trim();
+    var g = String(gran == null ? '' : gran).trim();
+    if (s && g) return s + ' ' + g;
+    return s || g;
+  }
   /* 品类/规格 → { product, spec }。兼容历史连字符写法，读取后不再回写。
      未知前缀走 mapProduct 兜底，不产生空品类。 */
   function splitName(value) {
@@ -168,6 +176,7 @@
     NAME_OPTIONS: nameOptions(),
     specOptions: specOptions,
     combineName: combineName,
+    formatSpec: formatSpec,
     splitName: splitName,
     normalizeName: normalizeName,
     mapProduct: mapProduct,

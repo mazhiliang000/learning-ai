@@ -1,4 +1,4 @@
-/* 20261206d：真实扫描 PDF 上传、命名口径、磅单品种带入与 Excel 导出专项测试 */
+/* 20261206e：真实扫描 PDF 上传、命名口径、磅单品种带入、粒度显示与 Excel 导出专项测试 */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -31,6 +31,10 @@ ok(/label: '名称（品类\/规格）'/.test(uiKit) && /label: '名称（品类
 ok(!/硅铁-硅粒/.test(uiKit + appJs + tplJs + expJs), '源码中不再出现 硅铁-硅粒');
 ok(/normalizeName/.test(appJs), '导入时执行名称归一');
 ok(/name: values\.name/.test(expJs), '磅单 Excel 导出携带组合名称');
+ok(T.formatSpec('硅粉', '0-3') === '硅粉 0-3', '规格列格式化为「规格 粒度」');
+ok(T.formatSpec('硅粉', '') === '硅粉' && T.formatSpec('', '0-3') === '0-3', '缺粒度或规格时不产生多余空格');
+const weighJs = fs.readFileSync(path.join(ROOT, 'weigh.js'), 'utf8');
+ok(/T\.formatSpec/.test(appJs) && /T\.formatSpec/.test(expJs) && /taxonomy\.formatSpec/.test(weighJs), '列表/预览/Excel 三处共用粒度格式化口径');
 
 console.log('=== B. 真实扫描 PDF 的 OCR 与字段带入 ===');
 const PDF = 'F:/办公/纬坤寰宸/采购企业/河南砚鑫供应链/261119（硅粉）/261119硅粉合同.pdf';

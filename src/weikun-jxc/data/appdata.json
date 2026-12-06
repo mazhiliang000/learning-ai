@@ -85,7 +85,11 @@
         "qty": 35,
         "spec": "硅粒",
         "type": "采购",
-        "gran": "3-10"
+        "gran": "3-10",
+        "docs": {
+          "contract": [],
+          "invoice": []
+        }
       },
       {
         "actualQty": "",
@@ -104,7 +108,11 @@
         "qty": 100,
         "spec": "硅粉",
         "type": "采购",
-        "gran": "0-3"
+        "gran": "0-3",
+        "docs": {
+          "contract": [],
+          "invoice": []
+        }
       },
       {
         "actualQty": "",
@@ -123,7 +131,11 @@
         "qty": 70,
         "spec": "硅粉",
         "type": "销售",
-        "gran": "0-3"
+        "gran": "0-3",
+        "docs": {
+          "contract": [],
+          "invoice": []
+        }
       },
       {
         "actualQty": "35",
@@ -144,7 +156,11 @@
         "qty": 35,
         "spec": "硅粒",
         "type": "销售",
-        "gran": "3-8"
+        "gran": "3-8",
+        "docs": {
+          "contract": [],
+          "invoice": []
+        }
       },
       {
         "actualQty": "",
@@ -163,7 +179,11 @@
         "qty": 35,
         "spec": "硅粒",
         "type": "采购",
-        "gran": "3-8"
+        "gran": "3-8",
+        "docs": {
+          "contract": [],
+          "invoice": []
+        }
       },
       {
         "actualQty": "35.05",
@@ -184,11 +204,58 @@
         "qty": 35,
         "spec": "硅粒",
         "type": "销售",
-        "gran": "3-10"
+        "gran": "3-10",
+        "docs": {
+          "contract": [],
+          "invoice": []
+        }
       }
     ],
     "invoices": [],
-    "contracts": [],
+    "contracts": [
+      {
+        "id": "ws-mxbgegfz9ome",
+        "docType": "weigh",
+        "templateId": "builtin-weigh",
+        "contractId": "",
+        "no": "",
+        "date": "2026-12-06",
+        "supplier": "宁夏纬坤寰宸工贸有限公司",
+        "party": "安阳华鑫冶金耐材有限公司",
+        "place": "网签",
+        "product": "硅铁",
+        "spec": "硅粉",
+        "gran": "0-3",
+        "qty": 0,
+        "price": 0,
+        "amount": 0,
+        "tax": 0,
+        "noTax": 0,
+        "bank": "",
+        "bankno": "",
+        "taxno": "",
+        "address": "",
+        "contact": "测试",
+        "prepayDate": "",
+        "deliverDate": "",
+        "transportParty": "供方",
+        "goods": "",
+        "tags": "",
+        "note": "",
+        "warehouse": "福鑫",
+        "carNo": "测试123",
+        "loadDate": "2026-12-06",
+        "gross": 50.96,
+        "tare": 15.86,
+        "net": 35.1,
+        "impurity": 0,
+        "packing": 0.06,
+        "actualWeight": 35.04,
+        "attachment": null,
+        "createdAt": "2026-12-06T06:21:43.487Z",
+        "updatedAt": "2026-12-06T06:21:43.487Z"
+      }
+    ],
     "products": [
       {
         "id": "p-0",
@@ -230,6 +297,17 @@
         "gran": "3-8"
       }
     ],
-    "savedAt": "2026-12-03T03:23:58.090Z"
+    "savedAt": "2026-12-06T06:21:43.487Z",
+    "contractTemplates": [],
+    "contractNoConfig": {
+      "prefixes": [
+        "WKHC-SF",
+        "WLXSM-SF"
+      ],
+      "defaultPrefix": "WKHC-SF",
+      "seqLength": 2,
+      "separator": "-",
+      "reset": "daily"
+    }
   }
 }

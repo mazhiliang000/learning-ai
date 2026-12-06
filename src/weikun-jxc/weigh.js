@@ -83,7 +83,7 @@ function generateWeighSlip(p) {
   const spec = parts.spec || String(p.spec || '').trim();
   if (product) sheet = contract.setCell(sheet, 'B7', product, 'text');
   /* 模板只有「规格」一列；粒度无独立列，合并为「规格 粒度」输出，避免丢信息 */
-  const specText = [spec, String(p.gran || '').trim()].filter(Boolean).join(' ');
+  const specText = taxonomy.formatSpec(spec, p.gran);
   if (specText) sheet = contract.setCell(sheet, 'C7', specText, 'text');
   sheet = contract.setCell(sheet, 'D7', gross, 'number');
   sheet = contract.setCell(sheet, 'E7', tare, 'number');

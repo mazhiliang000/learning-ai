@@ -1673,6 +1673,9 @@
       var ct = w.contractId ? (state.data.contracts || []).find(function (x) { return x.id === w.contractId; }) : null;
       var sameNo = !ct && w.no ? (state.data.contracts || []).find(function (x) { return x.no === w.no && x.docType !== 'weigh'; }) : null;
       var link = ct || sameNo;
+      /* 规格列沿用 Excel 磅单口径：规格 + 粒度；模板无独立粒度列，不能只显示规格。 */
+      var T = window.ProductTaxonomy || {};
+      var specText = (T.formatSpec ? T.formatSpec(w.spec, w.gran) : [w.spec, w.gran].filter(Boolean).join(' ')) || '-';
       html += '<tr>' +
         '<td class="left"><b>' + esc(w.no || '-') + '</b></td>' +
         '<td>' + esc(w.date || '-') + '</td>' +
@@ -1680,7 +1683,7 @@
         '<td class="left ck-ell" title="' + esc(w.party || '-') + '">' + esc(w.party || '-') + '</td>' +
         '<td>' + esc(w.carNo || '-') + '</td>' +
         '<td>' + esc(w.product || '-') + '</td>' +
-        '<td>' + esc(w.spec || '-') + '</td>' +
+        '<td title="' + esc(specText) + '">' + esc(specText) + '</td>' +
         '<td class="left ck-ell" title="' + esc(w.contact || '-') + '">' + esc(w.contact || '-') + '</td>' +
         '<td class="num">' + (w.gross === '' || w.gross === undefined ? '-' : qty(w.gross)) + '</td>' +
         '<td class="num">' + (w.tare === '' || w.tare === undefined ? '-' : qty(w.tare)) + '</td>' +

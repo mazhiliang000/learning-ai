@@ -72,7 +72,7 @@ sandbox.addEventListener = function () { };
 sandbox.scrollTo = function () { };
 sandbox.open = function () { return { document: { write() { }, close() { } }, focus() { }, print() { } }; };
 vm.createContext(sandbox);
-['js/data.js', 'js/contract-kit/template.js', 'js/contract-kit/numbering.js', 'js/contract-kit/forms.js',
+['js/product-taxonomy.js', 'js/data.js', 'js/contract-kit/template.js', 'js/contract-kit/numbering.js', 'js/contract-kit/forms.js',
   'js/contract-kit/export.js', 'js/contract-kit/link.js', 'js/app.js'
 ].forEach(f => vm.runInContext(fs.readFileSync(f, 'utf8'), sandbox));
 
@@ -114,7 +114,7 @@ els['nc-no'].value = 'WKHC-SF-20261130-88';
 els['nc-date'].value = '2026-11-30';
 overrides.party = client.name;
 overrides.product = '硅铁';
-overrides.spec = '自然块';
+overrides.spec = '硅粒';
 overrides.gran = '3-8';
 overrides.qty = '30';
 overrides.price = '9000';
@@ -146,6 +146,8 @@ ok(weighDoc && Number(weighDoc.net) === 30, '净重自动计算 30 吨，实际�
 W.navigate('weigh');
 ok(/宁A12345/.test(els['tbl-weigh']._html), '过磅管理列表显示车号');
 ok(/30/.test(els['tbl-weigh']._html), '过磅管理列表显示净重');
+ok(/硅粒 3-8/.test(els['tbl-weigh']._html), '过磅列表规格列显示「规格 粒度」');
+ok(/硅粒 3-8/.test(CK.Export.weighHtml(weighDoc)), '磅单预览规格列显示「规格 粒度」');
 ok(new RegExp(contract.no).test(els['tbl-weigh']._html), '过磅列表显示关联合同编号');
 ok(/共 1 张磅单/.test(els['weighCount'].textContent), '统计：' + els['weighCount'].textContent);
 

@@ -273,6 +273,9 @@
       var net = v.net !== '' && v.net !== undefined && v.net !== null ? num(v.net) : gross - tare;
       var actual = v.actualWeight !== '' && v.actualWeight !== undefined && v.actualWeight !== null
         ? num(v.actualWeight) : net - num(v.impurity) - num(v.packing);
+      /* 规格列与 Excel 磅单保持同一口径：有粒度时必须显示，位置固定在规格之后。 */
+      var T = window.ProductTaxonomy || {};
+      var specText = T.formatSpec ? T.formatSpec(v.spec, v.gran) : [v.spec, v.gran].filter(Boolean).join(' ');
       /* 抬头企业固定为纬坤寰宸工贸：途径企业字段已移除，不再随单据变化 */
       var issuer = '宁夏纬坤寰宸工贸有限公司';
       var metaRow = function (k1, v1, k2, v2) {
@@ -296,7 +299,7 @@
           '<th>净重</th><th>扣杂</th><th>包装</th><th>结算重量</th>' +
         '</tr></thead><tbody><tr>' +
           '<td>' + esc(v.carNo || '') + '</td>' +
-          '<td>' + esc(v.product || '') + '</td><td>' + esc(v.spec || '') + '</td>' +
+          '<td>' + esc(v.product || '') + '</td><td>' + esc(specText) + '</td>' +
           '<td class="r">' + qtyStr(gross) + '</td><td class="r">' + qtyStr(tare) + '</td>' +
           '<td class="r">' + qtyStr(net) + '</td><td class="r">' + qtyStr(v.impurity) + '</td>' +
           '<td class="r">' + qtyStr(v.packing) + '</td><td class="r">' + qtyStr(actual) + '</td>' +
