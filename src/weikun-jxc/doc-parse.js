@@ -1182,8 +1182,51 @@ function parseDoc(buf, name) {
   return finish('', ext || 'unknown', '暂不支持解析该格式');
 }
 
+/* 异步解析：把可能触发 Windows OCR（spawnSync，最长 60 秒）的解析放到工作线程，
+   避免阻塞主事件循环，使 /api/health 等业务请求在 OCR 期间仍可即时响应。
+   DOC_PARSE_SYNC=1 可强制回退同步解析；工作线程不可用时自动回退。 */
+function parseDocAsync(buf, name) {
+  if (process.env.DOC_PARSE_SYNC === '1') return Promise.resolve(parseDoc(buf, name));
+  const helperPath = path.join(__dirname, 'doc-parse.js').replace(/\\/g, '/');
+  const code = "const { parentPort, workerData } = require('worker_threads');\n" +
+    "const dp = require(" + JSON.stringify(helperPath) + ");\n" +
+    "try { parentPort.postMessage({ ok: true, r: dp.parseDoc(Buffer.from(workerData.buf), workerData.name) }); }\n" +
+    "catch (e) { parentPort.postMessage({ ok: false, error: String(e && e.message || e) }); }\n";
+  return new Promise(function (resolve, reject) {
+    let w;
+    try {
+      w = new (require('worker_threads').Worker)(code, {
+        eval: true, workerData: { buf: buf, name: String(name || '') }
+      });
+    } catch (e) {
+      return resolve(parseDoc(buf, name));
+    }
+    let settled = false;
+    const timer = setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      try { w.terminate(); } catch (e) { /* ignore */ }
+      reject(new Error('文档解析超时（90 秒）'));
+    }, 90000);
+    if (timer.unref) timer.unref();
+    function finish(err, val) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { w.terminate(); } catch (e) { /* ignore */ }
+      if (err) reject(err); else resolve(val);
+    }
+    w.on('message', function (m) {
+      if (m && m.ok) finish(null, m.r);
+      else finish(new Error((m && m.error) || '解析线程返回错误'));
+    });
+    w.on('error', function () { finish(null, parseDoc(buf, name)); });
+    w.on('exit', function () { finish(null, parseDoc(buf, name)); });
+  });
+}
+
 module.exports = {
-  parseDoc: parseDoc, parsePdf: parsePdf, parseZipDoc: parseZipDoc, parseOleDoc: parseOleDoc,
+  parseDoc: parseDoc, parseDocAsync: parseDocAsync, parsePdf: parsePdf, parseZipDoc: parseZipDoc, parseOleDoc: parseOleDoc,
   cleanText: cleanText, extractContractFields: extractContractFields, cnDate: cnDate,
   ascii85Decode: ascii85Decode
 };

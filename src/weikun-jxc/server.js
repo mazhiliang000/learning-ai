@@ -17,6 +17,7 @@ const docParse = require('./doc-parse');
 
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
+const SERVER_VERSION = '20261206f';
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
@@ -341,6 +342,18 @@ async function onRequest(req, res) {
   const pathname = (req.url || '').split('?')[0];
 
   try {
+    /* 轻量健康探测：免鉴权、无磁盘 IO、无会话查询，供开发服务扫描与监控使用 */
+    if (pathname === '/api/health' && req.method === 'GET') {
+      return json(res, 200, {
+        ok: true,
+        app: 'weikun-jxc',
+        pid: process.pid,
+        port: PORT,
+        uptime: Math.round(process.uptime()),
+        version: SERVER_VERSION
+      }, { 'Cache-Control': 'no-store' });
+    }
+
     if (pathname === '/api/config' && req.method === 'GET') {
       return json(res, 200, {
         platform: '纬坤寰宸进销平台',
@@ -448,7 +461,7 @@ async function onRequest(req, res) {
       if (String(body.dataBase64).length > 16 * 1024 * 1024) return json(res, 400, { ok: false, error: '文件过大（上限 12MB）' });
       try {
         const buf = Buffer.from(String(body.dataBase64), 'base64');
-        const r = docParse.parseDoc(buf, String(body.name || ''));
+        const r = await docParse.parseDocAsync(buf, String(body.name || ''));
         return json(res, 200, {
           ok: true,
           text: r.text,
@@ -468,7 +481,7 @@ async function onRequest(req, res) {
       if (String(body.dataBase64).length > 16 * 1024 * 1024) return json(res, 400, { ok: false, error: '文件过大（上限 12MB）' });
       try {
         const buf = Buffer.from(String(body.dataBase64), 'base64');
-        const r = docParse.parseDoc(buf, String(body.name || ''));
+        const r = await docParse.parseDocAsync(buf, String(body.name || ''));
         const ex = docParse.extractContractFields(r.text);
         return json(res, 200, {
           ok: true,
@@ -575,6 +588,11 @@ async function onRequest(req, res) {
 
 const server = http.createServer(onRequest);
 
+/* 连接治理：限制空闲连接与请求头等待，避免慢连接长期占用句柄 */
+server.keepAliveTimeout = 5000;
+server.headersTimeout = 10000;
+server.requestTimeout = 120000;
+
 loadUsers();
 seedDefaultAccount();
 loadAppData();
@@ -591,24 +609,48 @@ function lanAddresses() {
   return out;
 }
 
-server.listen(PORT, HOST, function () {
-  const ips = lanAddresses();
-  console.log('============================================');
-  console.log('  纬坤寰宸进销平台（合并版）已启动');
-  console.log('  本机访问:   http://localhost:' + PORT + '/');
-  console.log('  局域网访问: ' + (ips.length
-    ? ips.map(function (x) { return 'http://' + x.address + ':' + PORT + '/'; }).join('  ')
-    : '未检测到局域网地址'));
-  console.log('  登录方式:   账号密码 / 手机验证码 / WorkBuddy');
-  console.log('  数据存储:   data/appdata.json（按账号隔离），云端通道保留');
-  console.log('============================================');
-});
+/* ---------------- 单实例启动治理 ----------------
+   宿主预览会周期性扫描本机服务，并可能重复执行 `node server.js`。
+   为避免端口冲突崩溃与重复进程，启动前先做一次毫秒级健康探测：
+   仅当 8080 返回本平台标识时才判定为「已有实例」并直接复用。 */
+/* PID 文件按端口区分：回归测试会用其他端口启动临时实例，避免互相覆盖 */
+const PID_FILE = path.join(DATA_DIR, 'server-' + PORT + '.pid');
 
-/* 第二端口（默认 80）：局域网内可省略端口号；被占用时仅提示，不影响主端口 */
-const PORT_ALT = Number(process.env.PORT_ALT || 80);
-let altServer = null;
-if (PORT_ALT && PORT_ALT !== PORT) {
-  altServer = http.createServer(onRequest);
+function writePidFile() {
+  try { fs.writeFileSync(PID_FILE, String(process.pid), 'utf8'); } catch (e) { /* 非致命 */ }
+}
+function removePidFile() {
+  try {
+    if (fs.existsSync(PID_FILE) && fs.readFileSync(PID_FILE, 'utf8').trim() === String(process.pid)) {
+      fs.unlinkSync(PID_FILE);
+    }
+  } catch (e) { /* 非致命 */ }
+}
+
+function probeExistingInstance(done) {
+  let settled = false;
+  function finish(v) { if (settled) return; settled = true; done(v); }
+  const probe = http.get({ host: '127.0.0.1', port: PORT, path: '/api/health', timeout: 600 }, function (r) {
+    let raw = '';
+    r.setEncoding('utf8');
+    r.on('data', function (c) { raw += c; });
+    r.on('end', function () {
+      let same = false;
+      try { same = r.statusCode === 200 && JSON.parse(raw).app === 'weikun-jxc'; } catch (e) { same = false; }
+      finish(same);
+    });
+  });
+  probe.on('timeout', function () { probe.destroy(); finish(false); });
+  probe.on('error', function () { finish(false); });
+}
+
+/* 第二端口：默认不启用。需要局域网免端口访问时显式设置 PORT_ALT=80。
+   默认关闭可避免 80 端口权限/冲突问题，并减少一个被扫描的监听端点。 */
+const PORT_ALT = Number(process.env.PORT_ALT || 0);
+
+function startAltPort() {
+  if (!PORT_ALT || PORT_ALT === PORT) return;
+  const altServer = http.createServer(onRequest);
   altServer.on('error', function (e) {
     console.log('  [提示] 端口 ' + PORT_ALT + ' 未启用（' + (e.code || e.message) + '），请继续使用 http://IP:' + PORT + '/');
   });
@@ -619,3 +661,65 @@ if (PORT_ALT && PORT_ALT !== PORT) {
       : 'http://localhost/'));
   });
 }
+
+function startServer() {
+  server.on('error', function (e) {
+    if (e.code === 'EADDRINUSE') {
+      console.error('[启动] 端口 ' + PORT + ' 已被占用且非本平台实例，本次不再启动，避免重复进程。');
+    } else if (e.code === 'EACCES') {
+      console.error('[启动] 端口 ' + PORT + ' 无权限绑定：' + e.message);
+    } else {
+      console.error('[启动] 服务启动失败：' + (e.code || e.message));
+    }
+    removePidFile();
+    process.exit(1);
+  });
+
+  server.listen(PORT, HOST, function () {
+    writePidFile();
+    const ips = lanAddresses();
+    console.log('============================================');
+    console.log('  纬坤寰宸进销平台（合并版）已启动');
+    console.log('  版本:        ' + SERVER_VERSION);
+    console.log('  进程 PID:    ' + process.pid + '（单实例）');
+    console.log('  本机访问:    http://localhost:' + PORT + '/');
+    console.log('  健康探测:    http://localhost:' + PORT + '/api/health');
+    console.log('  局域网访问:  ' + (ips.length
+      ? ips.map(function (x) { return 'http://' + x.address + ':' + PORT + '/'; }).join('  ')
+      : '未检测到局域网地址'));
+    console.log('  登录方式:    账号密码 / 手机验证码 / WorkBuddy');
+    console.log('  数据存储:    data/appdata.json（按账号隔离），云端通道保留');
+    console.log('============================================');
+    startAltPort();
+  });
+}
+
+function shutdown() {
+  removePidFile();
+  try { server.close(function () { process.exit(0); }); } catch (e) { process.exit(0); }
+  setTimeout(function () { process.exit(0); }, 1500).unref();
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
+process.on('exit', removePidFile);
+
+/* 清理上次被强制终止（taskkill / Stop-Process -Force）留下的陈旧 PID 文件 */
+function reapStalePid() {
+  try {
+    if (!fs.existsSync(PID_FILE)) return;
+    const old = Number(fs.readFileSync(PID_FILE, 'utf8').trim());
+    if (!old || old === process.pid) return;
+    let alive = false;
+    try { process.kill(old, 0); alive = true; } catch (e) { alive = false; }
+    if (!alive) fs.unlinkSync(PID_FILE);
+  } catch (e) { /* 非致命 */ }
+}
+reapStalePid();
+
+probeExistingInstance(function (exists) {
+  if (exists) {
+    console.log('[启动] 已检测到运行中的本平台实例（端口 ' + PORT + '），本次直接复用，不重复启动。');
+    process.exit(0);
+  }
+  startServer();
+});
