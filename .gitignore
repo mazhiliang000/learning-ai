@@ -17,6 +17,7 @@ data/exports/*
 .*.genie
 *.tmp
 *.log
+server-*.pid
 .DS_Store
 Thumbs.db
 
