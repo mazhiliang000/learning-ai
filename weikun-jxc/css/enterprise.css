@@ -472,16 +472,18 @@ body{
   --fs-base:14px;--fs-sm:12.5px;--fs-xs:12px;
   --lh-base:1.65;
 }
-body{font-size:14px;line-height:1.65}
+/* 20261208c 可读性增强：正文与表格字号适度调大，表头及常规单元格居中对齐。
+   数字列仍保持右对齐，合同纸张 .nc-paper 与过磅单纸张 .weigh-doc 版式不受影响。 */
+body{font-size:15px;line-height:1.7}
 /* 表格：20261208b 对比度修正——深绿表头统一白字，避免 #56616E 灰字在深绿底上不可读 */
 .tbl-wrap table,.tbl-record-list,.tbl-sticky-ops{border-collapse:collapse;width:100%}
 .tbl-wrap th,.tbl-record-list th,.tbl-sticky-ops th{
-  font-size:12.5px;font-weight:600;color:#fff;
-  padding:9px 10px;text-align:left;white-space:nowrap;
+  font-size:13.5px;font-weight:600;color:#fff;
+  padding:10px 10px;text-align:center;white-space:nowrap;
   border-bottom:1px solid rgba(255,255,255,.12);letter-spacing:.03em;
 }
 .tbl-wrap td,.tbl-record-list td,.tbl-sticky-ops td{
-  font-size:13px;padding:9px 10px;border-bottom:1px solid #eef1f4;vertical-align:middle;
+  font-size:14px;padding:10px 10px;border-bottom:1px solid #eef1f4;vertical-align:middle;text-align:center;
 }
 .tbl-wrap tbody tr:hover td,.tbl-record-list tbody tr:hover td,.tbl-sticky-ops tbody tr:hover td{background:#f8fafc}
 .tbl-wrap td.num,.tbl-record-list td.num,.tbl-sticky-ops td.num{
@@ -489,11 +491,11 @@ body{font-size:14px;line-height:1.65}
 }
 /* 详情键值网格：更宽松的行距与标签层次 */
 .kv-grid{row-gap:12px}
-.kv-grid .k{font-size:12px;color:#56616e}
-.kv-grid .v{font-size:13.5px;color:#18212b;line-height:1.6}
-/* 表单标签与输入：统一 13px，减少拥挤 */
-.field label{font-size:12.5px;color:#56616e;font-weight:500}
-.field input,.field select,.field textarea{font-size:13px;border-radius:6px}
+.kv-grid .k{font-size:13px;color:#56616e;text-align:center}
+.kv-grid .v{font-size:14.5px;color:#18212b;line-height:1.6}
+/* 表单标签与输入：字号上调，标签居中对齐 */
+.field label{font-size:13.5px;color:#56616e;font-weight:500;text-align:center}
+.field input,.field select,.field textarea{font-size:14px;border-radius:6px}
 /* 主按钮：参考版本的中性蓝 */
 .btn.primary,.g-button--primary{background:#1f5a80;border-color:#1f5a80;border-radius:6px;color:#fff}
 .btn.primary:hover,.g-button--primary:hover{background:#194a6b}
