@@ -1,0 +1,104 @@
+{
+  "generatedAt": "2026-11-30T15:29:48.996Z",
+  "source": "进销存数据快照_20261130.json（云端基线）",
+  "version": "v20261130j",
+  "counts": {
+    "before": {
+      "records": 6,
+      "clients": 5,
+      "contracts": 0,
+      "invoices": 0
+    },
+    "after": {
+      "records": 6,
+      "clients": 5,
+      "contracts": 0,
+      "invoices": 0
+    },
+    "equal": true
+  },
+  "amounts": {
+    "before": {
+      "qty": 310,
+      "paid": 887335.1,
+      "invoiced": 0
+    },
+    "after": {
+      "qty": 310,
+      "paid": 887335.1,
+      "invoiced": 0
+    },
+    "equal": true
+  },
+  "schemaAdded": [
+    "records[].docs.contract（i 版起不再写入，历史数据保留只读）",
+    "records[].docs.invoice",
+    "records[].invoiced 默认 0",
+    "records[].contractId 关联合同主键（i 版新增）",
+    "contracts[].attachment.text / chars 合同解析正文（i 版新增）",
+    "contracts[].issuer 磅单途径企业，缺省回退默认主体「REDACTED_COMPANY」（j 版新增）"
+  ],
+  "records": [
+    {
+      "no": "HNYX-NXWK202611-19-01",
+      "date": "2026-11-19",
+      "type": "采购",
+      "party": "REDACTED_COMPANY",
+      "qty": 35,
+      "paid": 191022.5,
+      "invoiced": 0,
+      "contract": "HNYX-NXWK202611-19-01"
+    },
+    {
+      "no": "HNYX-NXWK202611-19-02",
+      "date": "2026-11-19",
+      "type": "采购",
+      "party": "REDACTED_COMPANY",
+      "qty": 100,
+      "paid": 0,
+      "invoiced": 0,
+      "contract": "HNYX-NXWK202611-19-02"
+    },
+    {
+      "no": "WKHC-SF-20261119",
+      "date": "2026-11-20",
+      "type": "销售",
+      "party": "REDACTED_COMPANY",
+      "qty": 70,
+      "paid": 89837.6,
+      "invoiced": 0,
+      "contract": "WKHC-SF-20261119"
+    },
+    {
+      "no": "WLXSM-SF-20261119",
+      "date": "2026-11-19",
+      "type": "销售",
+      "party": "REDACTED_COMPANY",
+      "qty": 35,
+      "paid": 217000,
+      "invoiced": 0,
+      "contract": "WLXSM-SF-20261119"
+    },
+    {
+      "no": "HS-GT-20261121-01",
+      "date": "2026-11-24",
+      "type": "采购",
+      "party": "REDACTED_COMPANY",
+      "qty": 35,
+      "paid": 196700,
+      "invoiced": 0,
+      "contract": "HS-GT-20261121-01"
+    },
+    {
+      "no": "WKHC-SF-20261126",
+      "date": "2026-11-26",
+      "type": "销售",
+      "party": "REDACTED_COMPANY",
+      "qty": 35,
+      "paid": 192775,
+      "invoiced": 0,
+      "contract": "WKHC-SF-20261126"
+    }
+  ],
+  "note": "j 版仅新增可选字段 issuer，为增量补写，缺省时按默认主体展示；不改动既有字段与数值，同步前后记录数、吨位、金额一致。"
+}

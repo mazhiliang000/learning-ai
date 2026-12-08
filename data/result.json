@@ -1,0 +1,55 @@
+{
+  "run_id": "20261205-152139",
+  "dry_run": false,
+  "stages": {
+    "S1": {
+      "state": "verified",
+      "credential_masked": "sk-Nbm...XARk",
+      "probe_request_id": "b607c759-7f60-4a38-86b5-5f3517e9d9e2",
+      "probe_tokens": 23
+    },
+    "S2": {
+      "baseline_total_tokens": 630000,
+      "cumulative_used_tokens": 88,
+      "remaining_tokens": 629912,
+      "remaining_ratio": 0.9999
+    },
+    "S3": {
+      "endpoint": "tokenhub.tencentmaas.com",
+      "auth_mode": "bearer",
+      "model": "hy4-flash",
+      "region": "ap-guangzhou",
+      "timeout_seconds": 60,
+      "max_retries": 3,
+      "tasks": [
+        {
+          "id": "smoke",
+          "max_tokens": 16,
+          "estimated_tokens": 25
+        }
+      ],
+      "estimated_total_tokens": 25
+    },
+    "S4": {
+      "executed": 1,
+      "failed": 0
+    }
+  },
+  "tasks": [
+    {
+      "id": "smoke",
+      "ok": true,
+      "text": "",
+      "prompt_tokens": 26,
+      "completion_tokens": 16,
+      "total_tokens": 42,
+      "request_id": "9a00e8df-5532-4774-a9ad-a37b2772f199",
+      "error_code": "",
+      "error_message": "",
+      "attempts": 1,
+      "retried": false,
+      "elapsed_ms": 1212
+    }
+  ],
+  "ok": true
+}

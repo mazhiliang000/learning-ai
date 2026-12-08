@@ -1,0 +1,11 @@
+{
+  "name": "weikun-jxc-cloud",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "tesseract.js": "^6.0.1"
+  }
+}

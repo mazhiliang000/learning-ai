@@ -2,8 +2,15 @@
 config/cloud.local.json
 .env
 .env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
 *.key
 *.pem
+**/secrets.json
+**/credentials.json
+**/data/users.json
 
 # 业务数据导出件：真实台账数据只存云数据库，导出文件不入库
 data/exports/*
@@ -13,13 +20,16 @@ data/exports/*
 *.csv.bak
 ~$*
 
-# 应用内部标记与临时文件
+# 应用内部标记、运行产物与临时文件
 .*.genie
 *.tmp
 *.log
 server-*.pid
 .DS_Store
 Thumbs.db
+desktop.ini
+*.swp
+*~
 
 # 依赖与构建产物
 node_modules/
@@ -27,3 +37,11 @@ dist/
 build/
 __pycache__/
 *.pyc
+*.py[cod]
+**/node_modules/
+**/__pycache__/
+**/.venv/
+**/venv/
+**/state/
+**/out/
+**/logs/
