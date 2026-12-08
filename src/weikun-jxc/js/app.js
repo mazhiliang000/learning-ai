@@ -1083,7 +1083,7 @@
     $('f-id').value = r ? r.id : '';
     $('f-type2').value = r ? r.type : (type || '采购');
     $('f-date').value = r ? r.date : today();
-    $('f-no').value = r ? (r.no || '') : '';
+    /* f-no 已下线：历史数据的 no 字段不回填，编辑保存时原样保留。 */
     $('f-contract').value = r ? (r.contract || '') : '';
     $('f-party').value = r ? (r.party || '') : '';
     var defProduct = window.PRODUCT_NAMES[0] || '硅铁';
@@ -1207,7 +1207,7 @@
     // 关联合同：下拉选中的合同档案 id 与合同编号一并落库，便于详情/履约看板精确关联
     var cid = $('f-selectContract') ? $('f-selectContract').value : '';
     var r = {
-      type: type, date: $('f-date').value || today(), no: $('f-no').value.trim(),
+      type: type, date: $('f-date').value || today(), no: id ? ((state.data.records.find(function (x) { return x.id === id; }) || {}).no || '') : '',
       /* 途径企业已下线：内部记录固定为本公司，不再由用户录入 */
       party: party, channel: ISSUER, contract: $('f-contract').value.trim(),
       contractId: cid || '',
@@ -1273,7 +1273,7 @@
     }).sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
     $(countId).textContent = '共 ' + list.length + ' 笔';
     if (!list.length) { $(tblId).innerHTML = '<div class="empty">暂无' + type + '单据</div>'; return; }
-    var html = '<table class="tbl-sticky-ops tbl-record-list"><thead><tr><th>日期</th><th>单据编号</th><th>合同编号</th><th>' + (type === '采购' ? '供应商' : '客户') + '</th><th>产品/规格/粒度</th><th>合同吨位</th><th>结算吨位</th><th>已出数量</th><th>未出数量</th><th>单价</th><th>结算金额</th><th>已付</th><th>未付</th><th>发货状态</th><th>发票状态</th><th>操作</th></tr></thead><tbody>';
+    var html = '<table class="tbl-sticky-ops tbl-record-list"><thead><tr><th>日期</th><th>合同编号</th><th>' + (type === '采购' ? '供应商' : '客户') + '</th><th>产品/规格/粒度</th><th>合同吨位</th><th>结算吨位</th><th>已出数量</th><th>未出数量</th><th>单价</th><th>结算金额</th><th>已付</th><th>未付</th><th>发货状态</th><th>发票状态</th><th>操作</th></tr></thead><tbody>';
     var totalAmt = 0, totalQty = 0, totalOut = 0, totalPaid = 0, totalUnpaid = 0;
     list.forEach(function (r) {
       var a = recAmount(r); totalAmt += a; totalQty += recQty(r);
@@ -1282,7 +1282,7 @@
       var iv = invoiceStateOf(r);
       var st = shipTagCls(shipStatus(r));
       html += '<tr>' +
-        '<td>' + esc(r.date) + '</td><td class="left">' + esc(r.no || '—') + '</td><td>' + esc(r.contract || '—') + '</td>' +
+        '<td>' + esc(r.date) + '</td><td>' + esc(r.contract || '—') + '</td>' +
         '<td class="left ck-ell" title="' + esc(r.party) + '">' + esc(r.party) + '</td>' +
         '<td class="left ck-ell" title="' + esc([r.product, r.spec, r.gran].filter(Boolean).join(' / ')) + '">' + esc([r.product, r.spec, r.gran].filter(Boolean).join(' / ') || '—') + '</td>' +
         '<td class="num">' + qty(r.qty) + '</td><td class="num">' + qty(recQty(r)) + '</td>' +
@@ -1311,12 +1311,12 @@
     }).sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
     $('ledgerCount').textContent = '共 ' + list.length + ' 笔';
     if (!list.length) { $('tbl-ledger').innerHTML = '<div class="empty">暂无单据</div>'; return; }
-    var html = '<table class="tbl-sticky-ops tbl-record-list"><thead><tr><th>类型</th><th>日期</th><th>单据编号</th><th>合同编号</th><th>往来单位</th><th>产品/规格/粒度</th><th>结算吨位</th><th>已出数量</th><th>未出数量</th><th>单价</th><th>结算金额</th><th>已付</th><th>未付</th><th>已开票</th><th>未开票</th><th>操作</th></tr></thead><tbody>';
+    var html = '<table class="tbl-sticky-ops tbl-record-list"><thead><tr><th>类型</th><th>日期</th><th>合同编号</th><th>往来单位</th><th>产品/规格/粒度</th><th>结算吨位</th><th>已出数量</th><th>未出数量</th><th>单价</th><th>结算金额</th><th>已付</th><th>未付</th><th>已开票</th><th>未开票</th><th>操作</th></tr></thead><tbody>';
     list.forEach(function (r) {
       var a = recAmount(r);
       html += '<tr>' +
         '<td><span class="tag ' + (r.type === '销售' ? 'sale' : 'buy') + '">' + esc(r.type) + '</span></td>' +
-        '<td>' + esc(r.date) + '</td><td class="left">' + esc(r.no || '—') + '</td><td>' + esc(r.contract || '—') + '</td>' +
+        '<td>' + esc(r.date) + '</td><td>' + esc(r.contract || '—') + '</td>' +
         '<td class="left ck-ell" title="' + esc(r.party) + '">' + esc(r.party) + '</td>' +
         '<td class="left ck-ell" title="' + esc([r.product, r.spec, r.gran].filter(Boolean).join(' / ')) + '">' + esc([r.product, r.spec, r.gran].filter(Boolean).join(' / ') || '—') + '</td>' +
         '<td class="num">' + qty(recQty(r)) + '</td><td class="num">' + qty(recShipped(r)) + '</td><td class="num">' + qty(recUnshipped(r)) + '</td>' +
@@ -1454,10 +1454,10 @@
   function exportReportCSV() {
     var month = $('rp-month') ? $('rp-month').value : '';
     var recs = state.data.records.filter(function (r) { return !month || (r.date || '').slice(0, 7) === month; });
-    var rows = [['类型', '日期', '单据编号', '合同编号', '往来单位', '产品名称', '规格', '粒度', '合同吨位', '结算吨位', '已出数量', '未出数量', '单价', '结算金额', '已付', '未付', '已开票', '未开票', '备注']];
+    var rows = [['类型', '日期', '合同编号', '往来单位', '产品名称', '规格', '粒度', '合同吨位', '结算吨位', '已出数量', '未出数量', '单价', '结算金额', '已付', '未付', '已开票', '未开票', '备注']];
     recs.forEach(function (r) {
       var amount = recAmount(r);
-      rows.push([r.type, r.date, r.no, r.contract, r.party, r.product, r.spec, r.gran, num(r.qty), recQty(r), recShipped(r), recUnshipped(r), num(r.price), amount.toFixed(2), num(r.paid), Math.max(0, amount - num(r.paid)).toFixed(2), num(r.invoiced), (num(r.paid) - num(r.invoiced)).toFixed(2), r.note || '']);
+      rows.push([r.type, r.date, r.contract || r.no, r.party, r.product, r.spec, r.gran, num(r.qty), recQty(r), recShipped(r), recUnshipped(r), num(r.price), amount.toFixed(2), num(r.paid), Math.max(0, amount - num(r.paid)).toFixed(2), num(r.invoiced), (num(r.paid) - num(r.invoiced)).toFixed(2), r.note || '']);
     });
     var csv = '\ufeff' + rows.map(function (row) { return row.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
     downloadBlob(csv, '进销报表_' + (month || '全部') + '.csv', 'text/csv;charset=utf-8');
@@ -2092,7 +2092,7 @@
     if (!f) return;
     var name = f.name || '';
     var ext = ((name.match(/\.([a-z0-9]+)$/i) || [])[1] || '').toLowerCase();
-    if (!/^(pdf|wps|wpt|doc|docx|xls|xlsx|xlsm|et|ett|csv)$/.test(ext)) {
+    if (!/^(pdf|wps|wpt|doc|docx|xls|xlsx|xlsm|et|ett|csv|png|jpg|jpeg|webp|bmp|gif)$/.test(ext)) {
       toast('仅支持 PDF / Word / Excel（WPS 兼容）格式', true); return;
     }
     if (f.size > 12 * 1024 * 1024) { toast('合同文件需小于 12MB', true); return; }
@@ -2122,7 +2122,7 @@
         if (n === 0) {
           var zeroMsg = num(res.chars)
             ? '已读取 ' + num(res.chars) + ' 字，但未识别到合同字段（模板差异较大），请手动填写；Word / Excel 原件识别率更高'
-            : '未能读取正文：多为扫描件/图片型 PDF，请改传可复制文字的 PDF 或用 WPS 另存为 Word / Excel';
+            : '未能读取正文：扫描件或截屏图片可能未安装中文 OCR，可直接手工填写；原件仍可保存留档';
           if (st) st.textContent = zeroMsg;
           toast(zeroMsg, true);
         } else if (res.warn) {
@@ -2206,7 +2206,7 @@
     if (!f) { $('nc-attach-tip').textContent = '支持 PDF / Word / Excel（WPS 兼容），≤5MB'; return; }
     if (f.size > 5 * 1024 * 1024) { toast('附件需小于 5MB', true); input.value = ''; return; }
     var ext = ((f.name.match(/\.([a-z0-9]+)$/i) || [])[1] || '').toLowerCase();
-    if (!/^(pdf|wps|wpt|doc|docx|xls|xlsx|xlsm|et|ett|csv)$/.test(ext)) {
+    if (!/^(pdf|wps|wpt|doc|docx|xls|xlsx|xlsm|et|ett|csv|png|jpg|jpeg|webp|bmp|gif)$/.test(ext)) {
       toast('合同原件仅支持 PDF / Word / Excel（WPS 兼容）', true);
       input.value = '';
       return;
@@ -2520,7 +2520,7 @@
     var ext = ((name.match(/\.([a-z0-9]+)$/i) || [])[1] || '').toLowerCase();
     var tip = $('f-upload-tip');
     function say(msg, bad) { if (tip) tip.textContent = msg; toast(msg, !!bad); }
-    if (!/^(pdf|wps|wpt|doc|docx|xls|xlsx|xlsm|et|ett|csv)$/.test(ext)) {
+    if (!/^(pdf|wps|wpt|doc|docx|xls|xlsx|xlsm|et|ett|csv|png|jpg|jpeg|webp|bmp|gif)$/.test(ext)) {
       say('仅支持 PDF / Word / Excel（WPS 兼容）格式', true); return;
     }
     if (f.size > 12 * 1024 * 1024) { say('合同文件需小于 12MB', true); return; }
@@ -2552,7 +2552,7 @@
         var chars = num(res.chars);
         if (n === 0) {
           if (!chars) {
-            say('未能读取《' + name + '》的文字：多为扫描件/图片型 PDF。请改传可复制文字的 PDF，或用 WPS「另存为」Word / Excel 后重试；表单已保留手工填写。', true);
+            say('《' + name + '》未识别出可带入的字段：扫描件或截屏图片可能未安装中文 OCR。表单已保留手工填写，可直接录入；原件可在「合同制作 → 上传合同」中保存以便留档。', true);
           } else {
             say('已读取 ' + chars + ' 字，但未匹配到任何采购字段：' + (miss.join('、') || '关键字段') + '。请按原文手工填写；也可上传 Word / Excel 原件重试。', true);
           }
@@ -2940,8 +2940,7 @@
       '</div>';
 
     h += '<div class="detail-sec"><div class="detail-sec-title">基本信息</div><div class="kv-grid">' +
-      kvItem('单据编号', esc(r.no || '')) +
-      kvItem('合同编号', esc(r.contract || '')) +
+      kvItem('合同编号', esc(r.contract || r.no || '')) +
       kvItem('业务日期', esc(r.date || '')) +
       kvItem('往来单位', esc(r.party || '')) +
       kvItem('业务类型', esc(r.type || '')) +

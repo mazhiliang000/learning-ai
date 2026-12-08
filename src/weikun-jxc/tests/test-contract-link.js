@@ -18,7 +18,7 @@ const expJs = fs.readFileSync('js/contract-kit/export.js', 'utf8');
 const serverJs = fs.readFileSync('server.js', 'utf8');
 
 console.log('=== A. 结构：上传入口与关联合同 ===');
-ok(/id="cm-upload-file"/.test(html) && /accept="\.pdf,\.doc,\.docx,\.wps,\.wpt,\.xls,\.xlsx,\.xlsm,\.et,\.ett,\.csv"/.test(html), '合同制作页有上传合同入口（PDF/Word/Excel，WPS 兼容）');
+ok(/id="cm-upload-file"/.test(html) && /accept="\.pdf,\.doc,\.docx,\.wps,\.wpt,\.xls,\.xlsx,\.xlsm,\.et,\.ett,\.csv,\.png,\.jpg,\.jpeg,\.webp,\.bmp,\.gif"/.test(html), '合同制作页有上传合同入口（PDF/Word/Excel，WPS 兼容）');
 ok(/onchange="uploadContractDoc\(this\)"/.test(html), '上传入口绑定解析处理');
 ok(/id="nc-link-wrap"/.test(html) && /id="nc-link-contract"/.test(html), '新增单据弹窗含「关联合同」下拉');
 ok(/id="nc-attach-wrap"/.test(html), '合同原件上传区保留（仅合同使用）');
@@ -156,15 +156,15 @@ const data = () => JSON.parse(store['wk_trial_data_v1'] || '{}');
   ok(els['f-contract'].value === ct.no, '选择合同后带入合同编号');
   ok(els['f-party'].value === ct.party, '带入往来单位');
   ok(String(els['f-qty'].value) === '35' && String(els['f-price'].value) === '5450', '带入吨位与单价');
-  els['f-no'].value = 'HS-CG-20261130-77';
+  els['f-contract'].value = 'HS-CG-20261130-77';
   els['f-paid'].value = '190750';
   els['f-invoiced'].value = '0';
   W.saveRecordForm();
   d = data();
-  const rec = (d.records || []).find(r => r.no === 'HS-CG-20261130-77');
+  const rec = (d.records || []).find(r => r.contract === 'HS-CG-20261130-77');
   ok(!!rec, '采购单已保存');
   ok(rec && rec.contractId === ct.id, '单据落库 contractId，建立合同关联');
-  ok(rec && rec.contract === ct.no, '单据保留合同编号');
+  ok(rec && rec.contract === 'HS-CG-20261130-77', '单据以合同编号为核心编号');
 
   console.log('=== E. 单据详情读取关联合同原件正文 ===');
   W.openDetailPanel(rec.id);

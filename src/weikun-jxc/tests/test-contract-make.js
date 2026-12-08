@@ -21,7 +21,7 @@ ok(html.includes('id="f-gran"'), '单据表单含粒度字段');
 ok(html.includes('id="f-uploadContract"'), '单据表单含「上传合同」控件');
 ok(/wrapId: 'f-uploadContract-wrap'/.test(uiKitSrc), '上传合同控件带显隐容器');
 ok(!html.includes('id="cm-no"'), '合同简易录入字段 id 已移除');
-ok(/accept: '\.pdf,\.doc,\.docx,\.wps,\.wpt,\.xls,\.xlsx,\.xlsm,\.et,\.ett,\.csv'/.test(uiKitSrc), '上传控件支持 PDF / Word / Excel（WPS 兼容）');
+ok(/accept: '\.pdf,\.doc,\.docx,\.wps,\.wpt,\.xls,\.xlsx,\.xlsm,\.et,\.ett,\.csv,\.png,\.jpg,\.jpeg,\.webp,\.bmp,\.gif'/.test(uiKitSrc), '上传控件支持 PDF / Word / Excel（WPS 兼容）');
 
 console.log('=== B. 源码函数完整性 ===');
 for (const f of ['delContractMake', 'renderContractMake', 'applyContractToForm', 'useContractForSales',

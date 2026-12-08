@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" href="assets/brand/logo-tile.png">
 <link rel="apple-touch-icon" href="assets/brand/logo-tile.png">
 <link rel="stylesheet" href="css/style.css?v=20261206e">
-<link rel="stylesheet" href="css/enterprise.css?v=20261206e">
+<link rel="stylesheet" href="css/enterprise.css?v=20261208c">
 <script src="./cloud-sdk.js?v=20261129cloud"></script>
 <script src="./cloud-config.js?v=20261130c"></script>
 </head>
@@ -308,7 +308,7 @@
       <div class="toolbar">
         <button class="btn primary" onclick="openNewContract()">＋ 新增合同</button>
         <button class="btn" onclick="document.getElementById('cm-upload-file').click()" title="上传 PDF / Word / Excel（WPS 兼容），自动提取合同要素并带入">上传合同</button>
-        <input type="file" id="cm-upload-file" accept=".pdf,.doc,.docx,.wps,.wpt,.xls,.xlsx,.xlsm,.et,.ett,.csv" style="display:none" onchange="uploadContractDoc(this)">
+        <input type="file" id="cm-upload-file" accept=".pdf,.doc,.docx,.wps,.wpt,.xls,.xlsx,.xlsm,.et,.ett,.csv,.png,.jpg,.jpeg,.webp,.bmp,.gif" style="display:none" onchange="uploadContractDoc(this)">
         <button class="btn" onclick="openTemplateManager('contract')" title="查看、上传、下载与删除合同模板">合同模板</button>
         <button class="btn" onclick="location.href='./assets/铁合金SF合同模板.xlsx'" title="下载平台内置源文件模板">下载源模板</button>
         <button class="btn" onclick="navigate('weigh')" title="过磅单录入已拆分为独立功能">去开过磅单 →</button>
@@ -478,7 +478,7 @@
         <div id="nc-fields"></div>
         <div class="nc-extra">
           <div class="field"><label>筛选项目（标签）</label><input id="nc-tags" placeholder="逗号分隔，如 重点客户,现款"></div>
-          <div class="field" id="nc-attach-wrap"><label>合同原件（选填）</label><input type="file" id="nc-attach" accept=".pdf,.doc,.docx,.wps,.wpt,.xls,.xlsx,.xlsm,.et,.ett,.csv" onchange="onNewAttach(this)"><div class="calc-tip" id="nc-attach-tip">支持 PDF / Word / Excel（WPS 兼容），≤5MB；保存后可在列表点「原件」查看正文</div></div>
+          <div class="field" id="nc-attach-wrap"><label>合同原件（选填）</label><input type="file" id="nc-attach" accept=".pdf,.doc,.docx,.wps,.wpt,.xls,.xlsx,.xlsm,.et,.ett,.csv,.png,.jpg,.jpeg,.webp,.bmp,.gif" onchange="onNewAttach(this)"><div class="calc-tip" id="nc-attach-tip">支持 PDF / Word / Excel（WPS 兼容），≤5MB；保存后可在列表点「原件」查看正文</div></div>
           <div class="field full" id="nc-note-wrap"><label>备注</label><textarea id="nc-note" rows="2"></textarea></div>
         </div>
       </div>
@@ -610,7 +610,7 @@
     </div>
   </aside>
 </div>
-<input type="file" id="docFileInput" accept=".pdf,.doc,.docx,.wps,.wpt,.xls,.xlsx,.xlsm,.et,.ett,.csv" style="display:none" onchange="onDocFileChange(this)">
+<input type="file" id="docFileInput" accept=".pdf,.doc,.docx,.wps,.wpt,.xls,.xlsx,.xlsm,.et,.ett,.csv,.png,.jpg,.jpeg,.webp,.bmp,.gif" style="display:none" onchange="onDocFileChange(this)">
 
 <div class="toast" id="toast"></div>
 

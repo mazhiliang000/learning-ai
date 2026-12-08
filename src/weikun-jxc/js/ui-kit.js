@@ -39,10 +39,10 @@
           options: ['采购', '销售'], on: { onchange: 'onTypeChange()' } },
         { id: 'f-date', label: '业务日期', type: 'date', required: true },
         { id: 'f-uploadContract', label: '上传合同（采购单专用，自动带入字段）', type: 'file', span: 'full',
-          wrapId: 'f-uploadContract-wrap', accept: '.pdf,.doc,.docx,.wps,.wpt,.xls,.xlsx,.xlsm,.et,.ett,.csv',
+          wrapId: 'f-uploadContract-wrap', accept: '.pdf,.doc,.docx,.wps,.wpt,.xls,.xlsx,.xlsm,.et,.ett,.csv,.png,.jpg,.jpeg,.webp,.bmp,.gif',
           on: { onchange: 'uploadRecordContract(this)' }, tipId: 'f-upload-tip',
           hint: '支持 PDF / Word / Excel（WPS 兼容 .wps / .et）；解析后自动带入合同编号、往来单位、产品、规格、粒度、合同吨位、单价。实际吨位请手动输入' },
-        { id: 'f-no', label: '单据编号', type: 'text', placeholder: '如 HNYX-NXWK202611-19-01' },
+        /* 单据编号字段已下线：仅保留合同编号作为核心编号，历史数据的 no 字段继续保留在存档中。 */
         { id: 'f-selectContract', label: '关联合同（自动带入字段）', type: 'select',
           options: [{ value: '', label: '— 不关联合同 —' }], on: { onchange: 'applyContractToForm()' } },
         { id: 'f-contract', label: '合同编号（自动带入，可手改）', type: 'text',

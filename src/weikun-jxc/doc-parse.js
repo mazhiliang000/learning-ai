@@ -1,6 +1,6 @@
 /**
  * 合同文件文本解析
- * 支持：PDF（文本型含 ToUnicode CMap；图片型走 Windows 内置 OCR 兜底）、
+ * 支持：PDF（文本型含 ToUnicode CMap；图片型走 Windows 内置 OCR / 云端跨平台 OCR 兜底）、
  *       DOCX / OOXML 型 WPS、DOC / 二进制 WPS（OLE）
  * 返回 { text, chars, format, note }
  */
@@ -12,6 +12,8 @@ const fs = require('fs');
 const cp = require('child_process');
 
 const MAX_TEXT = 40000;
+/* 最近一次 OCR 使用的引擎：windows（本机 WinRT）或 tesseract（跨平台云端）。 */
+let lastOcrEngine = '';
 
 function extOf(name) {
   const m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
@@ -51,25 +53,81 @@ function looksMoji(text) {
   return han / nonSpace < 0.05 && moji > 8;
 }
 
-/* Windows 内置 OCR：Node 把 PDF 内嵌的 JPEG 页面图送给 Python 助手。
-   依赖随工程附带（ocr/winrt_libs），失败时返回空串并由调用方给出明确提示。 */
+/* OCR 通道：优先 Windows 内置中文 OCR（本机），不可用时回退到随工程附带的
+   跨平台 OCR 助手（云端）。两者都失败才返回空串，由调用方给出明确提示。 */
 function ocrImage(buf) {
-  if (process.platform !== 'win32') return '';
-  const helper = path.join(__dirname, 'ocr', 'ocr_windows.py');
-  if (!fs.existsSync(helper)) return '';
+  lastOcrEngine = '';
+  if (process.platform === 'win32' && process.env.WK_OCR_BACKEND !== 'tesseract') {
+    const winHelper = path.join(__dirname, 'ocr', 'ocr_windows.py');
+    if (fs.existsSync(winHelper)) {
+      try {
+        const env = Object.assign({}, process.env, {
+          PYTHONPATH: path.join(__dirname, 'ocr', 'winrt_libs')
+        });
+        const r = cp.spawnSync(process.env.PYTHON || 'python', [winHelper], {
+          input: buf, env: env, timeout: 60000, maxBuffer: 4 * 1024 * 1024,
+          windowsHide: true
+        });
+        if (!r.error && r.status === 0) {
+          const text = String(r.stdout || '').trim();
+          if (text) { lastOcrEngine = 'windows'; return text; }
+        }
+      } catch (e) { /* 继续走跨平台通道 */ }
+    }
+  }
+  const crossHelper = path.join(__dirname, 'ocr', 'ocr_tesseract.js');
+  if (!fs.existsSync(crossHelper)) return '';
   try {
-    const env = Object.assign({}, process.env, {
-      PYTHONPATH: path.join(__dirname, 'ocr', 'winrt_libs')
-    });
-    const r = cp.spawnSync(process.env.PYTHON || 'python', [helper], {
-      input: buf, env: env, timeout: 60000, maxBuffer: 4 * 1024 * 1024,
-      windowsHide: true
+    const r = cp.spawnSync(process.execPath, [crossHelper], {
+      input: buf, timeout: 120000, maxBuffer: 4 * 1024 * 1024, windowsHide: true
     });
     if (r.error || r.status !== 0) return '';
-    return String(r.stdout || '').trim();
-  } catch (e) {
-    return '';
+    const text = String(r.stdout || '').trim();
+    if (text) lastOcrEngine = 'tesseract';
+    return text;
+  } catch (e) { return ''; }
+}
+
+/* 截图型 PDF 的整页位图多为 FlateDecode 裸像素；转成 PNG 后才能交给 OCR。
+   使用纯 Node 实现 PNG 编码，云端不依赖 Python / PIL。 */
+function pngChunk(type, data) {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+  let crc = 0xffffffff;
+  for (let i = 0; i < body.length; i++) {
+    crc ^= body[i];
+    for (let k = 0; k < 8; k++) crc = (crc & 1) ? ((crc >>> 1) ^ 0xedb88320) : (crc >>> 1);
   }
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE((crc ^ 0xffffffff) >>> 0, 0);
+  return Buffer.concat([len, body, crcBuf]);
+}
+
+function rawPixelsToPng(raw, width, height, channels) {
+  if (!width || !height || (channels !== 3 && channels !== 1)) return null;
+  if (raw.length < width * height * channels) return null;
+  const stride = width * channels;
+  const scan = Buffer.alloc((stride + 1) * height);
+  for (let y = 0; y < height; y++) {
+    raw.copy(scan, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = channels === 3 ? 2 : 0;
+  const idat = zlib.deflateSync(scan, { level: 6 });
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', idat),
+    pngChunk('IEND', Buffer.alloc(0))
+  ]);
+}
+
+function rawImageToPng(buf, width, height, channels) {
+  return rawPixelsToPng(buf, width, height, channels);
 }
 
 function tryInflate(buf) {
@@ -328,7 +386,29 @@ function parsePdf(buf) {
     /* 图像流不参与文本提取：DCTDecode 的 JPEG 字节里可能偶然出现 BT/Tj，
        被当作内容流后会解出整页乱码，掩盖「这是扫描件」的事实。 */
     if (/\/Subtype\s*\/Image/.test(st.dict) || /\/DCTDecode|\/JPXDecode|\/CCITTFaxDecode/.test(st.dict)) {
-      if (/\/DCTDecode/.test(st.dict) && st.raw.length > 8000) images.push(st.raw);
+      if (/\/DCTDecode/.test(st.dict) && st.raw.length > 8000) {
+        images.push({ buf: st.raw, note: 'jpeg' });
+        return;
+      }
+      /* 截屏 PDF 常见：整页位图以 FlateDecode 裸像素存储。解出后按宽高/色彩空间包装为 PNG。 */
+      if (/\/FlateDecode/.test(st.dict) && /\/Subtype\s*\/Image/.test(st.dict)) {
+        const wm = st.dict.match(/\/Width\s+(\d+)/);
+        const hm = st.dict.match(/\/Height\s+(\d+)/);
+        const bpc = st.dict.match(/\/BitsPerComponent\s+(\d+)/);
+        const rgb = /\/DeviceRGB/.test(st.dict);
+        const gray = /\/DeviceGray/.test(st.dict);
+        const w = wm ? Number(wm[1]) : 0;
+        const h = hm ? Number(hm[1]) : 0;
+        const ch = rgb ? 3 : (gray ? 1 : 0);
+        const bits = bpc ? Number(bpc[1]) : 8;
+        if (w > 200 && h > 200 && ch && bits === 8) {
+          const inf = tryInflate(st.raw);
+          if (inf && inf.length >= w * h * ch) {
+            const png = rawImageToPng(inf, w, h, ch);
+            if (png && png.length > 8000) images.push({ buf: png, note: 'flate-png' });
+          }
+        }
+      }
       return;
     }
     let data = st.raw;
@@ -361,14 +441,18 @@ function parsePdf(buf) {
   /* 扫描件兜底：无文本层或文本明显乱码时，取页面 JPEG 走 OCR。
      只取最大的一张（整页扫描图），跳过印章等小图，避免识别噪声。 */
   if ((!out || looksMoji(out)) && images.length) {
-    images.sort(function (a, b) { return b.length - a.length; });
-    const ocr = ocrImage(images[0]);
+    images.sort(function (a, b) { return b.buf.length - a.buf.length; });
+    const img = images[0];
+    const ocr = ocrImage(img.buf);
     if (ocr) {
       out = normalizeOcrSpacing(ocr);
-      note = '图片型 PDF 已通过 Windows 内置中文 OCR 识别，请逐项核对识别结果';
+      const engine = lastOcrEngine === 'tesseract' ? '云端中文 OCR' : 'Windows 内置中文 OCR';
+      note = img.note === 'flate-png'
+        ? '截屏型 PDF 已通过 ' + engine + ' 识别，请逐项核对识别结果'
+        : '图片型 PDF 已通过 ' + engine + ' 识别，请逐项核对识别结果';
     } else {
       out = '';
-      note = '图片型 PDF 未能完成 OCR（本机未安装 Windows 中文 OCR 或依赖缺失）。请改传可复制文字的 PDF，或手动填写';
+      note = '图片型 PDF 未能完成 OCR（本机 Windows 中文包或云端识别依赖均不可用）。请手工填写，或将原件保存到「合同制作 → 上传合同」留档';
     }
   }
   return finish(out, 'pdf', note);

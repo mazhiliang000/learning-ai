@@ -15,7 +15,7 @@ const uiKit = fs.readFileSync(path.join(ROOT, 'js/ui-kit.js'), 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8');
 const dp = require('../doc-parse.js');
 
-const ACCEPT = '.pdf,.doc,.docx,.wps,.wpt,.xls,.xlsx,.xlsm,.et,.ett,.csv';
+const ACCEPT = '.pdf,.doc,.docx,.wps,.wpt,.xls,.xlsx,.xlsm,.et,.ett,.csv,.png,.jpg,.jpeg,.webp,.bmp,.gif';
 
 console.log('=== A. 文件选择器格式 ===');
 const accepts = (html.match(/accept="([^"]*)"/g) || []);
@@ -57,7 +57,7 @@ ok(tf.date === '2026-11-19', '签订日期归一为 2026-11-19');
 ok(tf.product === '硅铁' && tf.spec === '硅粉', '旧口径「硅粉」落在规格');
 
 console.log('=== D. 0 项提示可诊断 ===');
-ok(/未能读取《/.test(appJs) && /扫描件\/图片型 PDF/.test(appJs), '无可提取文字时提示扫描件并给出替代方案');
+ok(/未识别出可带入的字段/.test(appJs), '无可提取文字时提示扫描件并给出替代方案');
 ok(/未识别到合同字段/.test(appJs), '有文字但无字段时提示模板差异');
 ok(/优先上传原文件|Word \/ Excel 原件识别率更高/.test(appJs) || /Word \/ Excel/.test(appJs), '引导优先上传 Word / Excel 原件');
 
