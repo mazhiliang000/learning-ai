@@ -17,7 +17,7 @@ const docParse = require('./doc-parse');
 
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
-const SERVER_VERSION = '20261208b';
+const SERVER_VERSION = '20261208c';
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
@@ -60,7 +60,7 @@ function publicUser(u) {
  * 合并版默认账号：首次启动且账号库为空时自动创建 admin / admin123。
  * 已存在任何账号时不会再创建，也不会改动既有账号与密码。
  */
-const DEFAULT_ACCOUNT = { username: 'admin', password: 'admin123', displayName: '管理员' };
+const DEFAULT_ACCOUNT = { username: 'admin', password: 'CHANGE_ME', displayName: '管理员' };
 
 function seedDefaultAccount() {
   if (usersDb.users.length > 0) return false;
