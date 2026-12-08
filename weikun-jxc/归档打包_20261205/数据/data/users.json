@@ -1,0 +1,13 @@
+{
+  "users": [
+    {
+      "id": "u-69fb844e3e4cebe0",
+      "username": "admin",
+      "displayName": "管理员",
+      "salt": "REDACTED",
+      "passwordHash": "REDACTED",
+      "localOnly": false,
+      "createdAt": "2026-12-03T03:23:58.079Z"
+    }
+  ]
+}
