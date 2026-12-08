@@ -1,0 +1,13 @@
+{
+  "users": [
+    {
+      "id": "u-2aab0ac2d8c5091a",
+      "username": "xiawei",
+      "displayName": "夏伟合金业务",
+      "salt": "b918dca42816f04752320967e5915f79",
+      "passwordHash": "c5edf9dbdff193a369d67c6f24d7ee7b3e7b54a0a0c259a46bef99e70406b27949a849c01b25894eae57b997331fdae1f40e990db4c8fd6b64f62dd79e4d55e3",
+      "localOnly": false,
+      "createdAt": "2026-12-08T07:29:50.607Z"
+    }
+  ]
+}
