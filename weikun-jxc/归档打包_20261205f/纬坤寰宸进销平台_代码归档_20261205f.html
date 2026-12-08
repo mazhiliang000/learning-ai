@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>纬坤寰宸进销平台 · 代码归档 20261205f</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei UI","Microsoft YaHei",-apple-system,sans-serif;background:#f4f7f5;color:#1f2a24;font-size:14px;line-height:1.65}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 22px 60px}
+.hero{background:linear-gradient(135deg,#1b4332,#2d6a4f 60%,#40916c);color:#fff;border-radius:16px;padding:26px 28px}
+.hero h1{font-size:22px;font-weight:700;letter-spacing:.3px}
+.hero .sub{margin-top:6px;font-size:13px;color:#d8ecdf}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.badge{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:20px;padding:3px 11px;font-size:12px}
+h2{font-size:16px;color:#14351f;margin:28px 0 10px;padding-left:10px;border-left:4px solid #52b788}
+.card{background:#fff;border:1px solid #dfe8e2;border-radius:12px;padding:16px 18px;box-shadow:0 2px 10px rgba(24,60,40,.05)}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;font-size:13.5px}
+.kv b{color:#5b6e64;font-weight:600}
+ul{margin:6px 0 0 18px;font-size:13.5px;color:#3c4f45}li{margin-bottom:5px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+th{background:#eef2ef;color:#15251c;text-align:left;padding:8px 9px;border-bottom:1px solid #dfe8e2;position:sticky;top:0}
+td{padding:6px 9px;border-bottom:1px solid #f0f4f1}
+td.n{width:48px;color:#9aa892;text-align:right}td.s{width:90px;text-align:right;color:#5b6e64}
+td.h{width:150px;font-family:Consolas,monospace;font-size:11.5px;color:#2d6a4f}
+td.p{word-break:break-all}
+.tblbox{max-height:520px;overflow:auto;border:1px solid #dfe8e2;border-radius:10px;background:#fff}
+pre{background:#0f2318;color:#d8f3dc;border-radius:10px;padding:14px 16px;overflow:auto;font-size:12px;line-height:1.55;font-family:Consolas,"Courier New",monospace}
+code{background:#f1f6f2;border-radius:4px;padding:1px 5px;font-size:12.5px;color:#2d6a4f}
+.foot{margin-top:26px;text-align:center;font-size:12px;color:#7b8e82}
+</style></head><body><div class="wrap">
+<div class="hero"><h1>纬坤寰宸进销平台 · 代码归档</h1>
+<div class="sub">版本 20261205f ｜ 归档时间 2026-12-05 ｜ 上传格式（PDF / Word / Excel，WPS 兼容）与全平台字体精修</div>
+<div class="badges"><span class="badge">103 个文件</span><span class="badge">1.20 MB</span>
+<span class="badge">线上已发布</span><span class="badge">17 套 863 项测试通过</span></div></div>
+
+<h2>一、发布信息</h2>
+<div class="card"><div class="kv">
+<b>线上地址</b><span>https://weikun-jxc.app.workbuddy.host/?sharecode=5OO5PYRBLR</span>
+<b>版本号</b><span>20261205f（静态资源 ?v=20261205f）</span>
+<b>发布状态</b><span>已发布；index.html、js/app.js、doc-parse.js、css/style.css、js/ui-kit.js 与线上 SHA-256 完全一致</span>
+<b>本地路径</b><span>C:\Users\Administrator\CodeBuddy\REDACTED_ACCOUNT\纬坤寰宸进销平台_合并版</span>
+<b>D 盘归档</b><span>D:\WorkBuddy资料库\01-进销存平台\261204进销存设计</span>
+</div></div>
+
+<h2>二、本版变更</h2>
+<div class="card"><ul>
+<li><b>上传格式</b>：合同制作、新增合同原件、发票文件、采购单上传统一支持 PDF / Word / Excel，并兼容 WPS 的 .wps / .et / .ett。</li>
+<li><b>Excel 解析</b>：新增 xlsx / xlsm / et / ett / xls 表格解析，修复「上传合同带入 0 项」。</li>
+<li><b>字段提取</b>：行首标签、表头行 + 数据行、数量单价兜底；签字栏不再误取角色词。</li>
+<li><b>0 项诊断</b>：区分扫描件与模板差异，给出可执行的替代方案。</li>
+<li><b>字体精修</b>：字族、字号、行高、表格斑马纹、表单聚焦环、滚动条统一；合同与磅单版式隔离不变。</li>
+</ul></div>
+
+<h2>三、关键源码 · Excel 解析</h2>
+<div class="card" style="padding:0;background:transparent;border:0;box-shadow:none"><pre>/* ============================ XLSX / ET (OOXML 表格) ============================ */
+/* 合同、发票以 WPS 为主：.xlsx / .xlsm / .et（新版 OOXML）都是 zip + XML。
+ * 表格文本按「行」聚合、单元格用制表符分隔，字段提取才能按标签就近取值。 */
+
+function parseSheetXml(xml, sst) {
+  const rows = [];
+  const rowRe = /&lt;row[\s&gt;]([\s\S]*?)&lt;\/row&gt;/g;
+  let rm;
+  while ((rm = rowRe.exec(xml))) {
+    const rowXml = rm[1];
+    const cells = [];
+    const cellRe = /&lt;c\s([^&gt;]*?)(?:\/&gt;|&gt;([\s\S]*?)&lt;\/c&gt;)/g;
+    let cm;
+    while ((cm = cellRe.exec(rowXml))) {
+      const attr = cm[1] || '';
+      const inner = cm[2] || '';
+      const t = (attr.match(/\bt=&quot;([^&quot;]+)&quot;/) || [])[1] || '';
+      let val = '';
+      if (t === 'inlineStr') {
+        const its = inner.match(/&lt;t(?:\s[^&gt;]*)?&gt;([\s\S]*?)&lt;\/t&gt;/g) || [];
+        val = its.map(function (x) { return decodeXmlEntities(x.replace(/&lt;[^&gt;]+&gt;/g, '')); }).join('');
+      } else if (t === 's') {
+        const idx = parseInt(((inner.match(/&lt;v&gt;([\s\S]*?)&lt;\/v&gt;/) || [])[1] || ''), 10);
+        val = isFinite(idx) &amp;&amp; sst[idx] !== undefined ? sst[idx] : '';
+      } else {
+        const vs = inner.match(/&lt;v&gt;([\s\S]*?)&lt;\/v&gt;/g) || [];
+        val = vs.map(function (x) { return decodeXmlEntities(x.replace(/&lt;[^&gt;]+&gt;/g, '')); }).join(' ');
+      }
+      cells.push(String(val).replace(/\s+/g, ' ').trim());
+    }
+    const line = cells.filter(function (x) { return x !== ''; }).join('\t');
+    if (line) rows.push(line);
+  }
+  return rows.join('\n');
+}
+
+function parseXlsx(buf) {
+  const entries = readZipEntries(buf);
+  if (!entries) return null;
+  const sst = [];
+  const ssKey = Object.keys(entries).find(function (k) { return /sharedStrings\.xml$/i.test(k); });
+  if (ssKey) {
+    const xml = zipEntryText(entries[ssKey]);
+    const siRe = /&lt;si&gt;([\s\S]*?)&lt;\/si&gt;/g;
+    let m;
+    while ((m = siRe.exec(xml))) {
+      const parts = [];
+      const tRe = /&lt;t(?:\s[^&gt;]*)?&gt;([\s\S]*?)&lt;\/t&gt;/g;
+      let tm;
+      while ((tm = tRe.exec(m[1]))) parts.push(decodeXmlEntities(tm[1]));
+      sst.push(parts.join(''));
+    }
+  }
+  let sheetKeys = Object.keys(entries).filter(function (k) { return /worksheets\/sheet\d+\.xml$/i.test(k); });
+  if (!sheetKeys.length) {
+    sheetKeys = Object.keys(entries).filter(function (k) { return /\.xml$/i.test(k) &amp;&amp; /&lt;worksheet[\s&gt;]/.test(zipEntryText(entries[k]).slice(0, 4000)); });
+  }
+  if (!sheetKeys.length) return null;
+  sheetKeys.sort(function (a, b) {
+    const na = parseInt((a.match(/sheet(\d+)/) || [])[1] || '0', 10);
+    const nb = parseInt((b.match(/sheet(\d+)/) || [])[1] || '0', 10);
+    return na - nb;
+  });
+  const blocks = [];
+  sheetKeys.slice(0, 6).forEach(function (k) {
+    const rows = parseSheetXml(zipEntryText(entries[k]), sst);
+    if (rows) blocks.push(rows);
+  });
+  const text = blocks.join('\n');
+  return finish(text, 'xlsx', text ? '已解析 Excel / WPS 表格内容' : '表格内容为空或结构无法识别');
+}
+
+/* ============================ XLS（BIFF8 二进制表格，WPS 兼容） ============================ */
+
+function parseXls(buf) {
+  let streams = null;
+  try { streams = readOleStreams(buf); } catch (e) { streams = null; }
+  const wb = streams &amp;&amp; (streams['Workbook'] || streams['Book']);
+  if (!wb || wb.length &lt; 8) return null;
+  const sst = [];
+  const rowCells = {};
+  let p = 0;
+  while (p + 4 &lt;= wb.length) {
+    const type = wb.readUInt16LE(p);
+    const len = wb.readUInt16LE(p + 2);
+    const data = wb.slice(p + 4, Math.min(p + 4 + len, wb.length));
+    if (type === 0x00FC) { // SST
+      let o = 8; // total + unique
+      const uniq = data.readUInt32LE(4) || 0;
+      for (let i = 0; i &lt; uniq &amp;&amp; o + 3 &lt;= data.length; i++) {
+        const cch = data.readUInt16LE(o); o += 2;
+        const grbit = data.readUInt8(o); o += 1;
+        const high = !!(grbit &amp; 0x01);
+        const rich = !!(grbit &amp; 0x08);
+        const ext = !!(grbit &amp; 0x04);
+        let run = 0, extLen = 0;
+        if (rich &amp;&amp; o + 2 &lt;= data.length) { run = data.readUInt16LE(o); o += 2; }
+        if (ext &amp;&amp; o + 4 &lt;= data.length) { extLen = data.readUInt32LE(o); o += 4; }
+        const need = high ? cch * 2 : cch;
+        if (o + need &gt; data.length) break;
+        sst.push(high ? data.slice(o, o + cch * 2).toString('utf16le') : data.slice(o, o + cch).toString('latin1'));
+        o += need + run * 4 + extLen;
+      }
+    } else if (type === 0x00FD &amp;&amp; data.length &gt;= 10) { // LABELSST
+      const row = data.readUInt16LE(0);
+      const col = data.readUInt16LE(2);
+      const idx = data.readUInt32LE(6);
+      if (sst[idx] !== undefined) {
+        if (!rowCells[row]) rowCells[row] = {};
+        rowCells[row][col] = sst[idx];
+      }
+    }
+    p += 4 + len;
+  }
+  const rowKeys = Object.keys(rowCells).map(Number).sort(function (a, b) { return a - b; });
+  let text = '';
+  if (rowKeys.length) {
+    text = rowKeys.map(function (r) {
+      const cells = rowCells[r];
+      return Object.keys(cells).map(Number).sort(function (a, b) { return a - b; })
+        .map(function (c) { return cells[c]; }).join('\t');
+    }).join('\n');
+  } else if (sst.length) {
+    // 没有 LABELSST 时退回字符串表，每 6 项换行便于标签就近匹配
+    for (let i = 0; i &lt; sst.length; i += 6) text += sst.slice(i, i + 6).join('\t') + '\n';
+  }
+  return finish(text, 'xls', text ? '已解析 Excel / WPS 二进制表格' : '表格内容为空或结构无法识别');
+}</pre></div>
+
+<h2>四、关键源码 · 合同字段提取</h2>
+<div class="card" style="padding:0;background:transparent;border:0;box-shadow:none"><pre>function extractContractFields(text) {
+  /* 本公司固定为供方；兜底识别时用来排除「自己」 */
+  var ISSUER_NAME = 'REDACTED_COMPANY';
+  /* 保留换行：字段取值不得跨行；同一行内的多个「标签：值」由 cutValue 切断 */
+  var src = flatText(text);
+  var fields = {};
+  var hits = [];
+
+  /* 表格类合同（Excel / Word 表格）的标签与值常落在相邻单元格，中间只有空格或制表符，
+   * 没有冒号。截断时要同时认「标签 + 冒号」和「空白 + 标签」两种边界。 */
+  var LABELS = ['合同编号', '合同编码', '协议编号', '合同号', '签订日期', '签订时间', '签约日期',
+    '签订地点', '签约地点', '供方', '需方', '卖方', '买方', '供货方', '购货方',
+    '产品名称', '货物名称', '品名', '商品名称', '规格型号', '规格', '型号', '粒度', '粒径',
+    '数量', '吨位', '供货数量', '单价', '价格', '含税单价', '金额', '总价',
+    '开户行', '开户银行', '账号', '帐号', '税号', '纳税人识别号', '地址', '联系人', '电话'];
+
+  function cutValue(v) {
+    var s = String(v == null ? '' : v);
+    /* 命中下一个「标签：」即截断（如 &quot;硅粒 规格型号：3-10&quot; → &quot;硅粒&quot;） */
+    s = s.replace(/[\s\u3000]*[^\s\u3000：:]{2,10}[：:][\s\S]*$/, '');
+    /* 再按标签词截断：值里出现「空格 + 标签」说明已进入下一栏 */
+    for (var i = 0; i &lt; LABELS.length; i++) {
+      var idx = s.indexOf(LABELS[i]);
+      if (idx &gt; 0 &amp;&amp; /[\s\u3000\t]/.test(s.charAt(idx - 1))) { s = s.slice(0, idx); break; }
+    }
+    s = s.replace(/[\s\u3000，,；;。、:：]+$/, '');
+    return s.replace(/^[\s\u3000：:&quot;“”]+/, '').trim();
+  }
+  function companyName(v) {
+    var s = String(v || '').replace(/^[\s：:]+/, '').trim();
+    var m = s.match(/[\u4e00-\u9fa5（）()]{2,30}?(?:有限责任公司|REDACTED_COMPANY|有限公司|集团|厂|公司)/);
+    if (m) return m[0].replace(/[，,；;。:：]$/, '');
+    return company(s);
+  }
+  function pickCompanyCompany() {
+    var all = String(src).match(/[\u4e00-\u9fa5（）()]{2,30}?(?:有限责任公司|REDACTED_COMPANY|有限公司|集团)/g) || [];
+    var out = [];
+    all.forEach(function (x) {
+      var n = companyName(x);
+      if (n &amp;&amp; n !== ISSUER_NAME &amp;&amp; out.indexOf(n) &lt; 0) out.push(n);
+    });
+    return out;
+  }
+  function pick(pats) {
+    for (var i = 0; i &lt; pats.length; i++) {
+      var m = src.match(pats[i]);
+      if (m) {
+        var v = cutValue(m[1] !== undefined ? m[1] : m[0]);
+        if (v) return v;
+      }
+    }
+    return '';
+  }
+  function put(key, val, label) {
+    if (val === undefined || val === null) return;
+    if (typeof val === 'string') val = val.trim();
+    if (val === '' || val === 0) return;
+    fields[key] = val;
+    hits.push(label);
+  }
+  /* 公司名：截到第一个空白或括号前，避免把后续条款拖进来 */
+  function company(v) {
+    var s = String(v || '').split(/[\s　]/)[0];
+    s = s.replace(/[（(].*$/, '').replace(/[，,；;。:：]$/, '');
+    if (s.length &lt; 2 || s.length &gt; 40) return '';
+    if (/^(地址|电话|联系人|开户|账号|税号)/.test(s)) return '';
+    return s;
+  }
+
+  var noVal = pick([
+    /(?:合同编号|合同编码|协议编号|合同号)[\s：:]*([A-Za-z0-9][A-Za-z0-9\-_\/\.]{3,39})/,
+    /(?:编号)[\s：:]*([A-Za-z0-9][A-Za-z0-9\-_\/\.]{3,39})/
+  ]);
+  if (!noVal) {
+    /* 编号常单独占一格：取形如 WKHC-SF-20261119-01 的字母+短横串 */
+    var noM = src.match(/([A-Z]{2,8}(?:-[A-Za-z0-9]{1,12}){1,6})/);
+    if (noM) noVal = noM[1];
+  }
+  put('no', noVal, '合同编号');
+
+  var d = cnDate(pick([
+    /(?:签订日期|签订时间|签约日期|签署日期)[\s：:]*([^\s，,；;]{6,24})/,
+    /签订于[\s：:]?\s*([^\s，,；;]{6,24})/
+  ]));
+  put('date', d, '签订日期');
+
+  /* 行首锚点很关键：文末签字栏「供方（甲方） 需方（乙方）」若先被匹配，
+     会把「需方」当成供方名称。标签必须位于行首（允许前导空白）。 */
+  function linePick(pats) {
+    for (var i = 0; i &lt; pats.length; i++) {
+      var re = new RegExp('(?:^|\\n)[\\s\\u3000]*(?:' + pats[i] + ')', 'gm');
+      var m;
+      while ((m = re.exec(src))) {
+        var v = cutValue(m[1]);
+        /* 签字栏「供方（甲方） 需方（乙方）」容易误取角色词，直接跳过 */
+        if (v &amp;&amp; !/^(需方|乙方|供方|甲方|买方|卖方)/.test(v)) return v;
+      }
+    }
+    return '';
+  }
+
+  put('supplier', companyName(linePick([
+    '供方[（(]?甲方[)）]?[\\s：:]*([^\\n，,；;]{2,40})',
+    '甲方[（(]?供方[)）]?[\\s：:]*([^\\n，,；;]{2,40})',
+    '(?:供方|卖方|供货方)[：:]\\s*([^\\n，,；;]{2,40})',
+    '(?:供方|卖方|供货方)\\s+([^\\n，,；;]{2,40})'
+  ])) || (src.indexOf(ISSUER_NAME) &gt;= 0 ? ISSUER_NAME : ''), '供方');
+
+  var partyName = companyName(linePick([
+    '需方[（(]?乙方[)）]?[\\s：:]*([^\\n，,；;]{2,40})',
+    '乙方[（(]?需方[)）]?[\\s：:]*([^\\n，,；;]{2,40})',
+    '(?:需方|买方|购货方|客户)[：:]\\s*([^\\n，,；;]{2,40})',
+    '(?:需方|买方|购货方|客户)\\s+([^\\n，,；;]{2,40})'
+  ]));
+  if (!partyName) {
+    /* 表格合同常把公司名单独放一格，没有「需方：」前缀：取文中第一家公司名（排除本公司） */
+    var comps = pickCompanyCompany();
+    if (comps.length) partyName = comps[0];
+  }
+  if (partyName &amp;&amp; partyName === ISSUER_NAME) partyName = '';
+  put('party', partyName, '需方');
+
+  put('place', pick([/(?:签订地点|签约地点|签订地)[\s：:]*([^\n，,；;]{2,20})/]), '签订地点');
+
+  /* 表格型合同（Excel / Word 表格）：表头行「产品名称 规格型号 数量 单价」+ 下一行数据。
+     表头与数据分行的写法很常见，只靠「产品名称：值」会取到标题行或表头文字。 */
+  function tablePick() {
+    var lines = String(text || '').split(/\r?\n/);
+    for (var i = 0; i &lt; lines.length; i++) {
+      var h = lines[i];
+      if (!/产品名称/.test(h) || !/(规格|数量|单价)/.test(h)) continue;
+      for (var j = i + 1; j &lt; Math.min(i + 4, lines.length); j++) {
+        var tokens = lines[j].split(/\t+|\s+/).map(function (x) { return x.trim(); }).filter(Boolean);
+        if (!tokens.length) continue;
+        if (/^(合计|金额|产品名称|规格|数量|单价)/.test(tokens[0])) continue;
+        if (!/(硅铁|硅锰|增碳剂|硅粉|硅粒|硅块|硅渣)/.test(tokens[0])) continue;
+        return { product: tokens[0], spec: tokens[1] || '', qty: tokens[2] || '', price: tokens[3] || '' };
+      }
+    }
+    return null;
+  }
+  var tp = tablePick();
+
+  var productVal = (tp &amp;&amp; tp.product) || pick([
+    /(?:产品名称|货物名称|品名|商品名称)[\s：:]*([^\n，,；;]{1,20})/
+  ]);
+  /* 标题行「一、产品名称、规格、数量…」会被误取，过滤以顿号/逗号开头或本身是标签的值 */
+  if (productVal &amp;&amp; (/^[、，,]/.test(productVal) || /^(规格|型号|数量|单价|金额)/.test(productVal))) productVal = '';
+  if (!productVal) {
+    /* 表格 / 老合同常直接写「硅粉」「硅粒」：按关键词兜底，具体归类交给前端白名单映射 */
+    var pm = src.match(/(低氮增碳剂|煤质增碳剂|增碳剂|硅铁|硅锰|硅粉|硅粒|硅块|硅渣)/);
+    if (pm) productVal = pm[1];
+  }
+  put('product', productVal, '产品名称');
+
+  put('spec', (tp &amp;&amp; tp.spec) || pick([
+    /(?:规格型号|规格|型号)[\s：:]*([^\n，,；;]{1,30})/
+  ]), '规格');
+
+  put('gran', pick([/(?:粒度|粒径)[\s：:]*([^\n，,；;]{1,20})/]), '粒度');
+
+  var q = (tp &amp;&amp; tp.qty) || pick([
+    /(?:数量|吨位|供货数量|合计数量)[\s：:（(]*([\d,，\.]+)\s*(?:吨|公吨|t\b)/,
+    /([\d,，\.]+)\s*(?:吨|公吨)/
+  ]);
+  if (!q) q = pick([/(?:数量|吨位|供货数量)[^\d\n]{0,12}([\d,，\.]{1,10})/]);
+  if (q) put('qty', numClean(q), '数量');
+
+  var p = (tp &amp;&amp; tp.price) || pick([
+    /(?:单价|价格|含税单价)[^\d]{0,12}([\d,，\.]+)\s*元\s*\/?\s*(?:吨|公吨)/,
+    /([\d,，\.]+)\s*元\s*\/\s*(?:吨|公吨)/
+  ]);
+  if (!p) p = pick([/(?:单价|含税单价)[^\d\n]{0,12}([\d,，\.]{3,10})/]);
+  if (p) put('price', numClean(p), '单价');
+
+  /* 「日前」「日（含）前」「日(含当日)之前」「日以前」都视为截止日 */
+  var BEFORE = '\\s*(?:[（(]\\s*含(?:当日)?\\s*[)）]\\s*)?(?:之?前|以前)';
+  var DATE = '(\\d{4}\\s*年\\s*\\d{1,2}\\s*月\\s*\\d{1,2}\\s*日)';
+  var pre = cnDate(pick([
+    new RegExp(DATE + '\\s*' + BEFORE + '[^\\n。；;\\d]{0,18}(?:电汇|付清|支付|付款|结清|汇入)')
+  ]));
+  if (pre) put('prepayDate', pre, '付款截止日期');
+
+  var del = cnDate(pick([
+    new RegExp(DATE + '\\s*' + BEFORE + '[^\\n。；;\\d]{0,18}(?:交付|交货|送达|发运|提货|装车)'),
+    new RegExp('(?:交付|交货|送达|发运)[^\\n。；;\\d]{0,18}' + DATE)
+  ]));
+  if (del) put('deliverDate', del, '交付完成日期');
+
+  put('bank', pick([/(?:开户行|开户银行|收款银行)[\s：:]*([^\n，,；;]{3,40})/]), '开户行');
+  put('bankno', pick([/(?:银行账号|银行帐号|账号|帐号)[\s：:]*([0-9][0-9\s\-]{7,39})/]), '账号');
+  put('taxno', pick([/(?:纳税人识别号|统一社会信用代码|税号)[\s：:]*([0-9A-Za-z]{15,20})/]), '税号');
+  put('address', pick([/(?:注册地址|通讯地址|地址|住所)[\s：:]*([^\n，,；;]{4,60})/]), '地址');
+  put('contact', pick([/(?:联系人|委托代理人|经办人)[\s：:]*([^\n，,；;]{2,20})/]), '联系人');
+
+  var raw = String(text || '');
+  var bad = (raw.match(/\ufffd/g) || []).length;
+  var nonSpace = raw.replace(/\s/g, '').length;
+  var han = (raw.match(/[\u4e00-\u9fff]/g) || []).length;
+  var moji = (raw.match(/[\u00a1-\u00bf\u00c0-\u00ff]/g) || []).length;
+  var warn = '';
+  if (!raw.trim()) warn = '未能从文件中提取到文字';
+  else if (bad &gt; 0) warn = '文件文字存在缺字，提取结果可能不准确，请逐项核对';
+  else if (nonSpace &gt; 40 &amp;&amp; han / nonSpace &lt; 0.05 &amp;&amp; moji &gt; 8) warn = '文件文字编码异常（疑似中文乱码），提取结果可能不可用，建议改传可复制文字的 PDF 或 WPS 原件';
+
+  return { fields: fields, hits: hits, warn: warn, chars: raw.replace(/\s/g, '').length };
+}</pre></div>
+
+<h2>五、文件清单与校验</h2>
+<div class="tblbox"><table><thead><tr><th>#</th><th>相对路径</th><th>字节</th><th>SHA-256（前 16 位）</th></tr></thead>
+<tbody><tr><td class="n">1</td><td class="p">测试数据_过磅单_装车时间_20261205.xlsx</td><td class="s">12213</td><td class="h">a13bcb9d9d07ffd9</td></tr><tr><td class="n">2</td><td class="p">测试数据_过磅单预览_20261205.html</td><td class="s">42188</td><td class="h">d30337d4df3cdf36</td></tr><tr><td class="n">3</td><td class="p">测试数据_合同_场景二_默认供方_20261205.xlsx</td><td class="s">15103</td><td class="h">522898fcafa19ed8</td></tr><tr><td class="n">4</td><td class="p">测试数据_合同_我方供方_20261205.xlsx</td><td class="s">15168</td><td class="h">cced7019d9a80a12</td></tr><tr><td class="n">5</td><td class="p">测试数据_合同_我方需方_20261205.xlsx</td><td class="s">15134</td><td class="h">631507b8044d434a</td></tr><tr><td class="n">6</td><td class="p">测试数据_合同上传_Excel示例_20261205f.xlsx</td><td class="s">1938</td><td class="h">3937ba652d7a1bb7</td></tr><tr><td class="n">7</td><td class="p">测试数据_合同与采购单改动预览_20261205e.html</td><td class="s">19035</td><td class="h">1c62cb0d095737d2</td></tr><tr><td class="n">8</td><td class="p">测试数据_合同预览_20261205.html</td><td class="s">55922</td><td class="h">678a7ae1c00917db</td></tr><tr><td class="n">9</td><td class="p">测试数据_合同运输润色_供方_20261205.xlsx</td><td class="s">15101</td><td class="h">22ab5ed1a77c5f3d</td></tr><tr><td class="n">10</td><td class="p">测试数据_合同运输润色_默认_20261205.xlsx</td><td class="s">15103</td><td class="h">9741ff012eddd8cb</td></tr><tr><td class="n">11</td><td class="p">测试数据_合同运输润色_需方_20261205.xlsx</td><td class="s">15101</td><td class="h">a0307cabce686e5c</td></tr><tr><td class="n">12</td><td class="p">测试数据_合同运输条款润色预览_20261205.html</td><td class="s">63717</td><td class="h">9aa518bc60c29a83</td></tr><tr><td class="n">13</td><td class="p">测试数据_上传格式与字体优化预览_20261205f.html</td><td class="s">16853</td><td class="h">12df4a9d38f502ee</td></tr><tr><td class="n">14</td><td class="p">测试数据说明_20261205.md</td><td class="s">2645</td><td class="h">e61162a095900d33</td></tr><tr><td class="n">15</td><td class="p">测试数据说明_20261205e.md</td><td class="s">6144</td><td class="h">bcb7d6897b2a2584</td></tr><tr><td class="n">16</td><td class="p">测试数据说明_20261205f.md</td><td class="s">4542</td><td class="h">7c13f503b410902a</td></tr><tr><td class="n">17</td><td class="p">测试数据说明_过磅单装车时间_20261205.md</td><td class="s">2681</td><td class="h">881904a19d759f5f</td></tr><tr><td class="n">18</td><td class="p">测试数据说明_合同运输条款润色_20261205.md</td><td class="s">2711</td><td class="h">e69334bafa202141</td></tr><tr><td class="n">19</td><td class="p">发布核验说明_过磅单_20261205b.md</td><td class="s">3726</td><td class="h">80b850cdbe6175b0</td></tr><tr><td class="n">20</td><td class="p">发布同步说明_20261204c.md</td><td class="s">1931</td><td class="h">5574572aef334b6b</td></tr><tr><td class="n">21</td><td class="p">后台启动.bat</td><td class="s">124</td><td class="h">5f8b123cf765dd6f</td></tr><tr><td class="n">22</td><td class="p">进销存设计方案_20261130.md</td><td class="s">14275</td><td class="h">6d31440caa2dd0a7</td></tr><tr><td class="n">23</td><td class="p">进销存数据快照_20261130.json</td><td class="s">7138</td><td class="h">6ce1862975ecdb8d</td></tr><tr><td class="n">24</td><td class="p">进销存数据同步核验_20261130j.json</td><td class="s">2772</td><td class="h">33534b83f8b17e54</td></tr><tr><td class="n">25</td><td class="p">启动平台.bat</td><td class="s">276</td><td class="h">82c2897d08111c64</td></tr><tr><td class="n">26</td><td class="p">使用说明_合并版.md</td><td class="s">16326</td><td class="h">5f952099fcd03dc9</td></tr><tr><td class="n">27</td><td class="p">停止平台.bat</td><td class="s">184</td><td class="h">0c5bc3baae99185d</td></tr><tr><td class="n">28</td><td class="p">纬坤寰宸_上线同步索引_20261204c.md</td><td class="s">606</td><td class="h">3782696830c151c5</td></tr><tr><td class="n">29</td><td class="p">assets/过磅单.xlsx</td><td class="s">11896</td><td class="h">e0cf1d1bb7110361</td></tr><tr><td class="n">30</td><td class="p">assets/铁合金SF合同模板.xlsx</td><td class="s">15116</td><td class="h">e3f26fa1b5b336d2</td></tr><tr><td class="n">31</td><td class="p">cloud-config.js</td><td class="s">496</td><td class="h">1dcf74f0ed80feba</td></tr><tr><td class="n">32</td><td class="p">cloud-sdk.js</td><td class="s">71891</td><td class="h">fd82877f6c3ac983</td></tr><tr><td class="n">33</td><td class="p">contract.js</td><td class="s">14890</td><td class="h">e2bd7fc74dfb98a3</td></tr><tr><td class="n">34</td><td class="p">css/style.css</td><td class="s">46893</td><td class="h">af46ee5a640ef004</td></tr><tr><td class="n">35</td><td class="p">css/style.css.bak_20261130_font</td><td class="s">23353</td><td class="h">ce00d33b46a15f8b</td></tr><tr><td class="n">36</td><td class="p">data/appdata.json</td><td class="s">6648</td><td class="h">ef19d435e69d68a0</td></tr><tr><td class="n">37</td><td class="p">data/backups/admin_login_2026-12-03T03-24-10-421Z-2e4168.json</td><td class="s">6626</td><td class="h">701701fe453520b6</td></tr><tr><td class="n">38</td><td class="p">data/backups/admin_login_2026-12-03T03-24-10-421Z-2e4168.sha256</td><td class="s">65</td><td class="h">23626023caad46df</td></tr><tr><td class="n">39</td><td class="p">data/backups/admin_login_2026-12-03T03-26-18-113Z-cbecda.json</td><td class="s">6626</td><td class="h">76cda356ce0f66fd</td></tr><tr><td class="n">40</td><td class="p">data/backups/admin_login_2026-12-03T03-26-18-113Z-cbecda.sha256</td><td class="s">65</td><td class="h">5ed4bcc8e843b18a</td></tr><tr><td class="n">41</td><td class="p">data/backups/admin_login_2026-12-03T03-26-46-712Z-f591ab.json</td><td class="s">6626</td><td class="h">2705eec64cb797a3</td></tr><tr><td class="n">42</td><td class="p">data/backups/admin_login_2026-12-03T03-26-46-712Z-f591ab.sha256</td><td class="s">65</td><td class="h">8995552c15fcf77c</td></tr><tr><td class="n">43</td><td class="p">data/backups/admin_login_2026-12-03T03-28-00-642Z-0a1941.json</td><td class="s">6626</td><td class="h">9a998dc15eb8c115</td></tr><tr><td class="n">44</td><td class="p">data/backups/admin_login_2026-12-03T03-28-00-642Z-0a1941.sha256</td><td class="s">65</td><td class="h">fa3e3b1d120408f7</td></tr><tr><td class="n">45</td><td class="p">data/backups/admin_login_2026-12-03T03-30-49-249Z-567f8e.json</td><td class="s">6626</td><td class="h">5d4c4ba010a05d90</td></tr><tr><td class="n">46</td><td class="p">data/backups/admin_login_2026-12-03T03-30-49-249Z-567f8e.sha256</td><td class="s">65</td><td class="h">a74c33435244b403</td></tr><tr><td class="n">47</td><td class="p">data/backups/admin_login_2026-12-03T03-32-01-647Z-4ffa14.json</td><td class="s">6626</td><td class="h">1619a299011ebc77</td></tr><tr><td class="n">48</td><td class="p">data/backups/admin_login_2026-12-03T03-32-01-647Z-4ffa14.sha256</td><td class="s">65</td><td class="h">65ea29be8e17e710</td></tr><tr><td class="n">49</td><td class="p">data/backups/admin_login_2026-12-03T03-33-39-292Z-63d039.json</td><td class="s">6626</td><td class="h">f95a7a5f918afcb2</td></tr><tr><td class="n">50</td><td class="p">data/backups/admin_login_2026-12-03T03-33-39-292Z-63d039.sha256</td><td class="s">65</td><td class="h">0e33e753db3b8d33</td></tr><tr><td class="n">51</td><td class="p">data/backups/admin_login_2026-12-03T03-36-07-844Z-6dc5a6.json</td><td class="s">6626</td><td class="h">39a2f8828aee45fa</td></tr><tr><td class="n">52</td><td class="p">data/backups/admin_login_2026-12-03T03-36-07-844Z-6dc5a6.sha256</td><td class="s">65</td><td class="h">2831fd414fa56c50</td></tr><tr><td class="n">53</td><td class="p">data/backups/admin_login_2026-12-03T03-47-35-984Z-455698.json</td><td class="s">6626</td><td class="h">751518f4760b8fbc</td></tr><tr><td class="n">54</td><td class="p">data/backups/admin_login_2026-12-03T03-47-35-984Z-455698.sha256</td><td class="s">65</td><td class="h">b2677847c24b6545</td></tr><tr><td class="n">55</td><td class="p">data/backups/admin_login_2026-12-03T04-15-15-464Z-92a2f3.json</td><td class="s">6626</td><td class="h">c54daa44ad53bee8</td></tr><tr><td class="n">56</td><td class="p">data/backups/admin_login_2026-12-03T04-15-15-464Z-92a2f3.sha256</td><td class="s">65</td><td class="h">0ba11a3c51f71a71</td></tr><tr><td class="n">57</td><td class="p">data/backups/admin_login_2026-12-04T00-50-22-798Z-2f01ef.json</td><td class="s">6626</td><td class="h">582f9cf2ed1d1333</td></tr><tr><td class="n">58</td><td class="p">data/backups/admin_login_2026-12-04T00-50-22-798Z-2f01ef.sha256</td><td class="s">65</td><td class="h">56f266d38d0a9d09</td></tr><tr><td class="n">59</td><td class="p">data/backups/admin_login_2026-12-05T09-38-07-743Z-d5c220.json</td><td class="s">6839</td><td class="h">fc16695b13f9b2a7</td></tr><tr><td class="n">60</td><td class="p">data/backups/admin_login_2026-12-05T09-38-07-743Z-d5c220.sha256</td><td class="s">65</td><td class="h">c4f7e68a986cd0be</td></tr><tr><td class="n">61</td><td class="p">data/contract-seq.json</td><td class="s">32</td><td class="h">858cc0080880c5ef</td></tr><tr><td class="n">62</td><td class="p">data/seed.json</td><td class="s">6115</td><td class="h">9b8b6bbc98a47430</td></tr><tr><td class="n">63</td><td class="p">data/users.json</td><td class="s">403</td><td class="h">6aa5e912958f214b</td></tr><tr><td class="n">64</td><td class="p">doc-parse.js</td><td class="s">38687</td><td class="h">e46b001c12a403df</td></tr><tr><td class="n">65</td><td class="p">index.html</td><td class="s">36276</td><td class="h">3015c2cceab2ae4f</td></tr><tr><td class="n">66</td><td class="p">js/app.js</td><td class="s">186899</td><td class="h">17ac9532b411f2f3</td></tr><tr><td class="n">67</td><td class="p">js/contract-kit/export.js</td><td class="s">20352</td><td class="h">024450b2102fe829</td></tr><tr><td class="n">68</td><td class="p">js/contract-kit/forms.js</td><td class="s">17635</td><td class="h">876d176220cf91c6</td></tr><tr><td class="n">69</td><td class="p">js/contract-kit/link.js</td><td class="s">3772</td><td class="h">143ef08b33011958</td></tr><tr><td class="n">70</td><td class="p">js/contract-kit/numbering.js</td><td class="s">7449</td><td class="h">389d394c0c777ae6</td></tr><tr><td class="n">71</td><td class="p">js/contract-kit/template.js</td><td class="s">11282</td><td class="h">a2cdeac31ed4f485</td></tr><tr><td class="n">72</td><td class="p">js/contract-template.js</td><td class="s">5396</td><td class="h">66d525fe36373d1f</td></tr><tr><td class="n">73</td><td class="p">js/data.js</td><td class="s">4828</td><td class="h">a003e47f29c98eee</td></tr><tr><td class="n">74</td><td class="p">js/product-taxonomy.js</td><td class="s">5085</td><td class="h">2436cc7e03eaf6c2</td></tr><tr><td class="n">75</td><td class="p">js/ui-kit.js</td><td class="s">18136</td><td class="h">ab931ac8152cd2e4</td></tr><tr><td class="n">76</td><td class="p">package.json</td><td class="s">130</td><td class="h">52bd4b059782ac90</td></tr><tr><td class="n">77</td><td class="p">server.js</td><td class="s">27039</td><td class="h">eafde8aa19510f63</td></tr><tr><td class="n">78</td><td class="p">template-parse.js</td><td class="s">12272</td><td class="h">3ff3bbe0b071e48e</td></tr><tr><td class="n">79</td><td class="p">tests/test-contract-editable.js</td><td class="s">10494</td><td class="h">bdd165f2b199c649</td></tr><tr><td class="n">80</td><td class="p">tests/test-contract-kit.js</td><td class="s">14060</td><td class="h">117c7c6e7e739887</td></tr><tr><td class="n">81</td><td class="p">tests/test-contract-link.js</td><td class="s">14007</td><td class="h">93601923f335bba6</td></tr><tr><td class="n">82</td><td class="p">tests/test-contract-make.js</td><td class="s">8676</td><td class="h">dfa5d0a94767ebde</td></tr><tr><td class="n">83</td><td class="p">tests/test-contract-ui-smoke.js</td><td class="s">7932</td><td class="h">2002b6b3e85483a0</td></tr><tr><td class="n">84</td><td class="p">tests/test-doc-parse.js</td><td class="s">10289</td><td class="h">6fac6c7a5f9721bc</td></tr><tr><td class="n">85</td><td class="p">tests/test-editor-removed.js</td><td class="s">7230</td><td class="h">7861d3629c56a0b3</td></tr><tr><td class="n">86</td><td class="p">tests/test-invoice-panel.js</td><td class="s">13288</td><td class="h">f76118ef6d03c9e9</td></tr><tr><td class="n">87</td><td class="p">tests/test-local-preview.js</td><td class="s">12841</td><td class="h">390dff3b7cca4a0f</td></tr><tr><td class="n">88</td><td class="p">tests/test-settle-invoice.js</td><td class="s">14252</td><td class="h">98b4e342dc1969c1</td></tr><tr><td class="n">89</td><td class="p">tests/test-trial-mode.js</td><td class="s">7273</td><td class="h">6ce14b89f9e629e4</td></tr><tr><td class="n">90</td><td class="p">tests/test-typography.js</td><td class="s">8618</td><td class="h">7cbcd3beb26b86a9</td></tr><tr><td class="n">91</td><td class="p">tests/test-ui7-contract.js</td><td class="s">8086</td><td class="h">15f88fd0ba2bf2cd</td></tr><tr><td class="n">92</td><td class="p">tests/test-upload-formats.js</td><td class="s">4869</td><td class="h">19f1f0a98d580c72</td></tr><tr><td class="n">93</td><td class="p">tests/test-weigh-client.js</td><td class="s">9317</td><td class="h">923482fbd36c0420</td></tr><tr><td class="n">94</td><td class="p">tests/test-weigh-loadtime.js</td><td class="s">8819</td><td class="h">6a277badb330a315</td></tr><tr><td class="n">95</td><td class="p">tests/test-weigh-template.js</td><td class="s">6643</td><td class="h">5ae72031c20b44fd</td></tr><tr><td class="n">96</td><td class="p">tools/build-release-20261205c.js</td><td class="s">6910</td><td class="h">8eb5d896fdc4c7e4</td></tr><tr><td class="n">97</td><td class="p">tools/gen-archive-20261205f.js</td><td class="s">6879</td><td class="h">18134536d7820e1a</td></tr><tr><td class="n">98</td><td class="p">tools/gen-preview-20261205e.js</td><td class="s">11045</td><td class="h">a580c5ca0662e0c0</td></tr><tr><td class="n">99</td><td class="p">tools/gen-preview-20261205f.js</td><td class="s">11731</td><td class="h">e745956ccc737ab6</td></tr><tr><td class="n">100</td><td class="p">tools/migrate-data-20261204.js</td><td class="s">1852</td><td class="h">381749cd4b7d4ef1</td></tr><tr><td class="n">101</td><td class="p">tools/mkpkg.js</td><td class="s">2189</td><td class="h">910bb54aa3fb824b</td></tr><tr><td class="n">102</td><td class="p">tools/strip-cartype.js</td><td class="s">3505</td><td class="h">4fd3958de446664d</td></tr><tr><td class="n">103</td><td class="p">weigh.js</td><td class="s">5014</td><td class="h">9ce32edee54bc937</td></tr></tbody></table></div>
+
+<div class="foot">20261205f · 代码归档 · 与 D:\WorkBuddy资料库 及线上发布一致</div>
+</div></body></html>
