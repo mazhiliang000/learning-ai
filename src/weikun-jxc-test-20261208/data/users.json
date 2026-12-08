@@ -1,0 +1,13 @@
+{
+  "users": [
+    {
+      "id": "u-69fb844e3e4cebe0",
+      "username": "admin",
+      "displayName": "管理员",
+      "salt": "5eb7b4ae26539f565fdbe9e454e60072",
+      "passwordHash": "6db2f2d9d4db81b6795c45908dccf5e735919cfda0b585aa4d4097c76eb90bcfa98e29592fe9249b0fbaa887da5da2ce49a31ef65b3c40e6e6b1e98a8df97599",
+      "localOnly": false,
+      "createdAt": "2026-12-03T03:23:58.079Z"
+    }
+  ]
+}

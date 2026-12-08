@@ -1,0 +1,9 @@
+{
+  "appName": "硅粒购销台账",
+  "applicationId": "wbapp_rRXmOKex82p6nEnJJcrEwh",
+  "resourceId": "REPLACE_WITH_RESOURCE_ID",
+  "endpoint": "REPLACE_WITH_ENDPOINT",
+  "oauthRelayBaseUrl": "REPLACE_WITH_OAUTH_RELAY_BASE_URL",
+  "publishableKey": "REPLACE_WITH_PUBLISHABLE_KEY",
+  "notes": "复制为 cloud.local.json 后填入真实值；cloud.local.json 已在 .gitignore 中排除，不进入版本库。"
+}

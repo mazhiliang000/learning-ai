@@ -1,0 +1,2 @@
+﻿txn_date,direction,amount,own_account,counterparty_name,summary,trade_id,pathway_company,match_status,remark
+2026-11-30,付,0.00,示例账户,示例对方,示例摘要,,蔚莱馨,未匹配,示例行-导入前删除

@@ -1,0 +1,2 @@
+﻿invoice_no,invoice_code,invoice_date,direction,seller_name,buyer_name,amount,tax_amount,trade_id,pathway_company,status,remark
+示例-FP-001,,2026-11-30,进项,示例销方,示例购方,0.00,0.00,,蔚莱馨,已开具,示例行-导入前删除
