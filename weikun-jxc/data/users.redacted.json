@@ -1,0 +1,11 @@
+{
+  "note": "生产 users.json 含 salt/passwordHash，未同步到公开仓库；本地与归档包中保留原文件。",
+  "users": [
+    {
+      "id": "u-69fb844e3e4cebe0",
+      "username": "admin",
+      "displayName": "管理员",
+      "localOnly": false
+    }
+  ]
+}
