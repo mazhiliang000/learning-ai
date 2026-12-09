@@ -17,7 +17,7 @@ const docParse = require('./doc-parse');
 
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
-const SERVER_VERSION = '20261209c';
+const SERVER_VERSION = '20261209d';
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');

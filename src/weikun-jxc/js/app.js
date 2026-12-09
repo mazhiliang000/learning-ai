@@ -414,6 +414,7 @@
   }
   function sendPhoneCode() {
     setLoginErr('');
+    if (!cloud) cloud = initCloud();
     if (!cloud) { setLoginErr('云端组件未加载，请刷新重试'); return; }
     var phone = (($('loginPhone') || {}).value || '').trim();
     if (!/^1\d{10}$/.test(phone)) { setLoginErr('请输入正确的 11 位手机号'); return; }
@@ -429,6 +430,7 @@
   }
   function submitPhoneLogin() {
     setLoginErr('');
+    if (!cloud) cloud = initCloud();
     if (!cloud) { setLoginErr('云端组件未加载，请刷新重试'); return; }
     var phone = (($('loginPhone') || {}).value || '').trim();
     var code = (($('loginCode') || {}).value || '').trim();
@@ -474,6 +476,7 @@
       setLoginErr(LOGIN_ENV.reason + '请改用「账号登录」，或打开 ' + publishedUrl() + ' 用 WorkBuddy 登录。');
       return;
     }
+    if (!cloud) cloud = initCloud();
     if (!cloud) { setLoginErr('云端组件未加载，请刷新重试'); return; }
 
     var btn = $('btnWbLogin');
@@ -3541,7 +3544,12 @@
       if (e.key === 'Escape') document.querySelectorAll('.mask.show').forEach(function (m) { closeModal(m.id); });
     });
     window.addEventListener('resize', function () {
-      if (state.page === 'dash') { drawTrendChart($('chartTrend'), state.data.records); drawStatusChart($('chartStatus'), state.data.records); drawPartyChart($('chartParty'), state.data.records); }
+      /* 退出登录 / 试用切换后 state.data 可能为 null，此时不做图表重绘，避免空指针 */
+      if (state.page === 'dash' && state.data && Array.isArray(state.data.records)) {
+        drawTrendChart($('chartTrend'), state.data.records);
+        drawStatusChart($('chartStatus'), state.data.records);
+        drawPartyChart($('chartParty'), state.data.records);
+      }
     });
   }
 
@@ -3649,7 +3657,17 @@
     if (!cloud) {
       $('loginScreen').style.display = 'flex';
       $('appRoot').style.display = 'none';
-      setLoginErr('云端组件未能加载，请用正式网址打开或检查网络');
+      /* 账号登录不依赖云组件，不能把云通道的报错红字写到账号面板顶部。
+         仅在云端通道（手机验证码 / WorkBuddy）面板内提示，账号面板保持干净。 */
+      var cloudMsg = '云端组件未能加载，请检查网络后刷新，或直接使用账号登录';
+      var ePhone = $('loginError');
+      var eWb = $('loginErrorWb');
+      var eAcc = $('loginErrorAcc');
+      if (ePhone) ePhone.textContent = cloudMsg;
+      if (eWb) eWb.textContent = cloudMsg;
+      if (eAcc) eAcc.textContent = '';
+      var wbBtn = $('btnWbLogin');
+      if (wbBtn) { wbBtn.disabled = true; wbBtn.classList.add('is-disabled'); }
       return;
     }
 

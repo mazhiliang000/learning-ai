@@ -614,14 +614,16 @@ button,input,select,textarea{font-family:inherit}
 .contract-merge-wrap>.tbl-wrap{
   border:0;border-radius:0;box-shadow:none;background:transparent;margin:0;
 }
-.contract-summary-wrap{max-height:304px;border-bottom:1px solid var(--wk-line-2)}
+.contract-summary-wrap{max-height:343px;border-bottom:1px solid var(--wk-line-2)}
+/* 实测行高：表头 48px、数据行 59px。汇总 343 = 48 + 5×59，
+   明细 343 = 48 + 4×59 + 合计行 59，滚动区静止时不再露出半行。 */
 .contract-merge-wrap .detail-section-title{
   margin:0;padding:12px 18px 10px;
   background:#f7faf8;border-bottom:1px solid var(--wk-line-2);
   font-size:var(--wk-fs-section);line-height:var(--wk-lh-tight);
 }
 .contract-merge-wrap .detail-section-title .detail-hint{font-size:var(--wk-fs-note);line-height:var(--wk-lh-ui)}
-.contract-detail-wrap{max-height:300px}
+.contract-detail-wrap{max-height:343px}
 
 .contract-summary-wrap table{min-width:1240px}
 .contract-merge-wrap .tbl-wrap th{
