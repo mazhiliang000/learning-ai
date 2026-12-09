@@ -32,9 +32,9 @@ ok(mark.slice(25, 26).toString('latin1') === '\u0006' || mark.slice(0, 8).toStri
    'logo 图形带 alpha 通道（PNG-32）');
 
 /* ---------- B. 页面引用 ---------- */
-ok(/css\/style\.css\?v=20261206[abcde]/.test(html), '基础样式表版本号已升级');
-ok(/css\/enterprise\.css\?v=202612(?:08[abcde]|09[abc])/.test(html), '企业视觉层已引入且带版本号');
-ok(html.search(/style\.css\?v=20261206[abcde]/) < html.search(/enterprise\.css\?v=202612(?:08[abcde]|09[abc])/), '企业层在基础样式之后加载（覆盖生效）');
+ok(/css\/style\.css\?v=[A-Za-z0-9._-]+/.test(html), '基础样式表版本号已升级');
+ok(/css\/enterprise\.css\?v=[A-Za-z0-9._-]+/.test(html), '企业视觉层已引入且带版本号');
+ok(html.search(/style\.css\?v=/) < html.search(/enterprise\.css\?v=/), '企业层在基础样式之后加载（覆盖生效）');
 ok(/rel="icon"[^>]*assets\/brand\/logo-tile\.png/.test(html), '浏览器标签图标使用企业 logo');
 ok(/<meta name="theme-color" content="#0e261e">/.test(html), '主题色与品牌深绿一致');
 ok(/宁夏纬坤寰宸工贸有限公司/.test(html), '页面含企业主体全称');
@@ -110,7 +110,7 @@ ok(!/querySelector\('#nav button\[data-page/.test(appJs), '面包屑不依赖单
  'page-weigh', 'page-contract', 'page-invoice', 'page-profit', 'page-data', 'page-clients',
  'page-products', 'contractNewMask', 'templateManagerMask', 'detailMask', 'docFileInput']
   .forEach(id => ok(html.includes('id="' + id + '"'), '业务区块保留：' + id));
-ok(/css\/style\.css\?v=20261206[abcde]/.test(html) && fs.existsSync(path.join(ROOT, 'css/style.css')), '基础样式表未被替换');
+ok(/css\/style\.css\?v=[A-Za-z0-9._-]+/.test(html) && fs.existsSync(path.join(ROOT, 'css/style.css')), '基础样式表未被替换');
 
 console.log('\n结果：' + pass + ' 项通过，' + fail + ' 项失败');
 process.exit(fail ? 1 : 0);

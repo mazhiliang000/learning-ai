@@ -655,3 +655,169 @@ button,input,select,textarea{font-family:inherit}
 .contract-merge-wrap .tbl-contract-detail td.ck-ell{
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:16px;
 }
+
+
+/* ============================================================
+   13. 20261209f 排版统一层（字体 / 字号 / 行距 / 列距 / 对齐 / 布局）
+   目标：所有业务界面共用一套字阶、行距、单元格内边距与对齐规则，
+        消除 0.5px 碎字号与十余种行高并存造成的「疏密不一、对不齐」。
+   字阶：11 / 12 / 13 / 14 / 15 / 16 / 20 / 22
+   行距：标题 1.45 · 表格 1.50 · 正文 1.65 · 说明 1.85
+   间距：4 / 8 / 12 / 16 / 20 / 24
+   作用域：仅业务 UI；合同纸张 .nc-paper、过磅单 .weigh-doc 保留原单据版式。
+   ============================================================ */
+:root{
+  --wk-fs-micro:11px;--wk-fs-caption:12px;--wk-fs-note:13px;
+  --wk-fs-table:14px;--wk-fs-body:15px;--wk-fs-section:16px;
+  --wk-fs-title:20px;--wk-fs-metric:22px;
+  --wk-lh-tight:1.45;--wk-lh-table:1.5;--wk-lh-ui:1.65;--wk-lh-note:1.85;
+  --wk-gap-1:4px;--wk-gap-2:8px;--wk-gap-3:12px;--wk-gap-4:16px;--wk-gap-5:20px;--wk-gap-6:24px;
+  --wk-cell-x:13px;--wk-cell-y:11px;--wk-row-h:46px;--wk-ctl-h:34px;
+}
+
+/* 13.1 正文与层级：页面标题 > 区块标题 > 正文 > 辅助说明 */
+body{font-size:var(--wk-fs-body);line-height:var(--wk-lh-ui);letter-spacing:.01em}
+.topbar h2{font-size:var(--wk-fs-title);line-height:var(--wk-lh-tight);font-weight:600}
+.card h3,.detail-section-title,.modal-head h3{font-size:var(--wk-fs-section);line-height:var(--wk-lh-tight);font-weight:600}
+.card h3{padding-bottom:12px;margin-bottom:14px}
+.card h3 small,.detail-section-title .detail-hint{font-size:var(--wk-fs-note);line-height:var(--wk-lh-ui);font-weight:400}
+.topbar .sub,.ew-crumb,.save-status,.count-info{font-size:var(--wk-fs-note);line-height:var(--wk-lh-ui)}
+.kpi .label{font-size:var(--wk-fs-note);line-height:var(--wk-lh-ui)}
+.kpi .value{font-size:var(--wk-fs-metric);line-height:1.3}
+.kpi .hint{font-size:var(--wk-fs-caption);line-height:1.6}
+
+/* 13.2 表格：表头与正文同字号、以字重区分；单元内边距统一为 11×13，
+   文本居中、数字右对齐、长文本左对齐；行高固定 46px 便于滚动区整行对齐 */
+.tbl-wrap table,.tbl-record-list,.tbl-sticky-ops,.tbl-contract-detail{border-collapse:collapse;width:100%}
+.tbl-wrap th,.tbl-record-list th,.tbl-sticky-ops th,.tbl-contract-detail th,
+.tbl-wrap thead th,.tbl-record-list thead th,.tbl-sticky-ops thead th,.tbl-contract-detail thead th{
+  padding:var(--wk-cell-y) var(--wk-cell-x);
+  font-size:var(--wk-fs-table);line-height:var(--wk-lh-tight);
+  font-weight:600;letter-spacing:.02em;text-align:center;white-space:nowrap;vertical-align:middle;
+}
+.tbl-wrap td,.tbl-record-list td,.tbl-sticky-ops td,.tbl-contract-detail td{
+  padding:var(--wk-cell-y) var(--wk-cell-x);
+  font-size:var(--wk-fs-table);line-height:var(--wk-lh-table);
+  text-align:center;vertical-align:middle;
+}
+.tbl-wrap th.left,.tbl-wrap td.left,.tbl-record-list th.left,.tbl-record-list td.left,
+.tbl-sticky-ops th.left,.tbl-sticky-ops td.left,
+.tbl-contract-detail th.left,.tbl-contract-detail td.left{text-align:left}
+.tbl-wrap td.num,.tbl-record-list td.num,.tbl-sticky-ops td.num,.tbl-contract-detail td.num,
+.tbl-wrap th.num,.tbl-record-list th.num,.tbl-sticky-ops th.num,.tbl-contract-detail th.num{
+  text-align:right;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;
+}
+.tbl-wrap tfoot td,.tbl-record-list tfoot td,.tbl-sticky-ops tfoot td,.tbl-contract-detail tfoot td{
+  font-size:var(--wk-fs-table);font-weight:600;line-height:var(--wk-lh-table);
+}
+
+/* 13.3 卡片 / KPI / 栅格间距统一 */
+.card{padding:18px 20px}
+.kpi{padding:16px 18px}
+.kpis{gap:14px;margin-bottom:16px}
+.grid-2{gap:16px;margin-bottom:16px}
+
+/* 13.4 工具栏、按钮、输入控件：统一 34px 控件高度与 13px 标签字 */
+.toolbar{gap:var(--wk-gap-2) 10px}
+.toolbar input,.toolbar select{height:var(--wk-ctl-h);font-size:var(--wk-fs-note);padding:0 10px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:var(--wk-ctl-h);padding:0 14px;border-radius:8px;
+  font-size:var(--wk-fs-note);line-height:1;white-space:nowrap;
+}
+.btn.sm{height:28px;padding:0 11px;font-size:var(--wk-fs-caption)}
+.topbar .btn{height:var(--wk-ctl-h);padding:0 14px;font-size:var(--wk-fs-note)}
+
+/* 13.5 表单与键值网格：标签 13px、输入 14px、行距一致 */
+.field label{font-size:var(--wk-fs-note);line-height:var(--wk-lh-ui);margin-bottom:6px}
+.field input,.field select,.field textarea{
+  font-size:var(--wk-fs-table);line-height:var(--wk-lh-ui);padding-top:7px;padding-bottom:7px;
+}
+.form{gap:14px 16px;padding:18px 20px}
+.kv-grid{row-gap:12px;column-gap:16px}
+.kv-grid .k{font-size:var(--wk-fs-note);line-height:var(--wk-lh-ui)}
+.kv-grid .v{font-size:var(--wk-fs-table);line-height:var(--wk-lh-ui)}
+
+/* 13.6 说明/提示类文本：统一 13px + 1.85 行距，段落呼吸一致 */
+.note,.calc-tip,.upload-tip,.login-hint,.alert-item{font-size:var(--wk-fs-note);line-height:var(--wk-lh-note)}
+.note{padding:12px 16px;border-radius:9px}
+.empty{font-size:var(--wk-fs-table);line-height:1.8;padding:44px 20px}
+.tag{font-size:var(--wk-fs-caption);line-height:1.5;padding:2px 8px}
+.mini-btn{font-size:var(--wk-fs-caption);line-height:1.6}
+
+/* 13.7 侧边栏：抬高微字号，消除 7.5~9px 的细碎台阶 */
+.brand h1{font-size:15px;line-height:1.35}
+.brand p{font-size:var(--wk-fs-micro);line-height:1.5}
+.brand .brand-en{font-size:10px;letter-spacing:.16em;line-height:1.4}
+.nav-title{font-size:var(--wk-fs-micro);letter-spacing:.14em;padding:12px 10px 6px}
+.nav button{font-size:var(--wk-fs-note);line-height:1.4}
+.side-foot{font-size:var(--wk-fs-micro);line-height:1.75}
+
+/* 13.8 看板主视觉与登录页：统一标题层级与说明行距 */
+.ew-hero{padding:20px 26px;min-height:116px}
+.ew-hero-kicker{font-size:10.5px;letter-spacing:.18em}
+.ew-hero-title{font-size:21px;line-height:1.35}
+.ew-hero-sub{font-size:var(--wk-fs-note);line-height:1.65}
+.ew-hero-side{font-size:var(--wk-fs-caption);line-height:1.85}
+.ew-login .login-card h1{font-size:var(--wk-fs-title);line-height:1.35}
+.ew-login .login-sub{font-size:var(--wk-fs-caption);line-height:1.6}
+.ew-login .login-tabs button{font-size:var(--wk-fs-note)}
+.ew-login .login-field label{font-size:var(--wk-fs-note);line-height:1.6}
+.ew-login .login-field input{height:40px;font-size:var(--wk-fs-table)}
+.ew-login .login-submit{height:42px;font-size:var(--wk-fs-body);letter-spacing:.24em}
+.ew-login-motto .quote{font-size:38px;line-height:1.4}
+.ew-login-motto .desc{font-size:var(--wk-fs-note);line-height:1.9}
+
+/* 13.9 合同履约合并面板：行高固定 46px（表头 1 行 + 数据 5 行），
+   汇总 max-height = 46×6 = 276；明细 = 表头 + 4 行 + 合计行 = 46×6 = 276，
+   滚动区静止时始终整行对齐，不露半行 */
+.contract-merge-wrap .tbl-wrap th,
+.contract-merge-wrap .tbl-wrap td{
+  padding:var(--wk-cell-y) var(--wk-cell-x);
+  font-size:var(--wk-fs-table);
+}
+.contract-merge-wrap .tbl-wrap th{line-height:var(--wk-lh-tight)}
+/* 进度条改为行内显示：进度条与百分比同处一行、垂直居中，
+   单元格不再被两层内容撑高，汇总行与明细行同为 46px */
+.contract-merge-wrap .tbl-wrap .prog{
+  display:inline-block;vertical-align:middle;
+  width:56px;min-width:56px;height:6px;margin:0 6px 0 0;
+}
+.contract-merge-wrap .tbl-wrap td{line-height:var(--wk-lh-table)}
+.contract-merge-wrap thead tr,.contract-merge-wrap tbody tr,.contract-merge-wrap tfoot tr{height:var(--wk-row-h)}
+.contract-summary-wrap{max-height:calc(var(--wk-row-h) * 6)}
+.contract-detail-wrap{max-height:calc(var(--wk-row-h) * 6)}
+.contract-merge-wrap .detail-section-title{
+  margin:0;padding:13px 18px 11px;font-size:var(--wk-fs-section);line-height:var(--wk-lh-tight);
+  background:#f7faf8;border-bottom:1px solid var(--wk-line-2);
+}
+.contract-merge-wrap .tbl-contract-detail td.ck-ell{padding-right:16px}
+
+/* 13.10 报表页：两张分析卡改为整宽单列，列不再被裁切；
+   页内表格本就比卡片宽，并排会长期露出半列 */
+#page-reports .grid-2{grid-template-columns:1fr;gap:16px}
+
+/* 13.10 看板并排卡片：指标块统一两列栅格，左右卡片行数一致，
+   避免一侧内容少被拉高后出现大片空白；微小字号并入字阶 */
+.grid-2 .mini-stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}
+.mini-item{min-width:0}
+.mini-item .mh,.mini-item .ms{font-size:var(--wk-fs-caption);line-height:1.6}
+.mini-item .mv{font-size:18px;line-height:1.35}
+
+/* 13.10 窄屏：字号同步下调一级，行距保持同一比例 */
+@media(max-width:820px){
+  .topbar h2{font-size:18px}
+  .topbar .sub{font-size:var(--wk-fs-caption);line-height:1.6}
+  .ew-hero{padding:16px 18px;min-height:100px}
+  .ew-hero-title{font-size:17px;letter-spacing:.1em}
+  .ew-hero-sub{font-size:var(--wk-fs-caption);line-height:1.7}
+  .ew-hero-kicker{font-size:10px}
+  .brand p{font-size:10.5px}
+  .nav-title{font-size:10.5px}
+  .side-foot{font-size:10.5px}
+  .tbl-wrap td,.tbl-wrap th,.tbl-contract-detail td,.tbl-contract-detail th{padding:10px 11px}
+  /* 明细前 3 列合计 596px，已超过手机屏宽；窄屏只固定首列，其余可随手指滑出 */
+  .tbl-contract-detail thead th:nth-child(n+2),
+  .tbl-contract-detail tbody td:nth-child(n+2),
+  .tbl-contract-detail tfoot td:nth-child(n+2){position:static;box-shadow:none}
+}

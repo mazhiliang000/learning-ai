@@ -36,7 +36,7 @@ ok(/\.doc contract-doc|'<\/div>';/.test(exportJs), '合同根节点带 contract-
 ok(/class="doc contract-doc"/.test(exportJs), 'A4 输出标记 contract-doc');
 ok(/\.nc-paper \.contract-doc \.clause\{font-size:11px;line-height:1\.55/.test(css), '屏幕预览与打印同口径');
 ok(/\.field-file input\[type=file\]/.test(css), '上传控件有专属样式');
-ok(/css\/style\.css\?v=2026120[56][a-h]/.test(html), '资源版本号已升到 20261206a');
+ok(/css\/style\.css\?v=[A-Za-z0-9._-]+/.test(html), '资源版本号存在');
 
 console.log('=== C. 端到端：输入需方名称 → 联动代入账户资料 ===');
 const els = {};

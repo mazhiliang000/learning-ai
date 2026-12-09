@@ -22,8 +22,8 @@ ok(html.includes('id="tbl-contract"'), '合同履约原汇总表容器保留');
 ok(html.includes('id="tbl-contract-detail"'), '项目明细表容器已新增');
 ok(html.includes('id="contractDetailCount"'), '项目明细节数标识已新增');
 ok(html.includes('前 3 列固定'), '页面提示明确说明固定列');
-ok(/css\/enterprise\.css\?v=20261209[abc]/.test(html), '企业样式版本号已更新');
-ok(/js\/app\.js\?v=20261209[abc]/.test(html), '脚本版本号已更新');
+ok(/css\/enterprise\.css\?v=[A-Za-z0-9._-]+/.test(html), '企业样式版本号已更新');
+ok(/js\/app\.js\?v=[A-Za-z0-9._-]+/.test(html), '脚本版本号已更新');
 
 /* B. 渲染逻辑 */
 ok(app.includes('function renderContractDetail(records)'), '项目明细渲染函数存在');

@@ -14,7 +14,7 @@ ok(srv.includes("pathname === '/api/health' && req.method === 'GET'"), '提供 G
 const healthIdx = srv.indexOf("pathname === '/api/health'");
 const configIdx = srv.indexOf("pathname === '/api/config'");
 ok(healthIdx > 0 && healthIdx < configIdx, '健康端点位于业务路由之前');
-const healthBlock = srv.slice(healthIdx, healthIdx + 620);
+const healthBlock = srv.slice(healthIdx, configIdx > healthIdx ? configIdx : healthIdx + 620);
 ok(!healthBlock.includes('currentUser') && !healthBlock.includes('parseBody'), '健康端点免鉴权、不解析请求体');
 ok(!healthBlock.includes('readFileSync') && !healthBlock.includes('writeFileSync'), '健康端点无磁盘 IO');
 ok(/app:\s*'weikun-jxc'/.test(healthBlock), '返回本平台标识供探测方确认');
@@ -57,7 +57,7 @@ for (const r of ['/api/config', '/api/data', '/api/doc/parse', '/api/contract/ex
 }
 ok(srv.includes('server.listen(PORT, HOST'), '主端口监听参数保持不变');
 ok(/async function onRequest\s*\(/.test(srv), '请求入口仍为 async');
-ok(html.includes('v=20261206e'), '前端静态资源版本未受后端改动影响');
+ok(require('./_version').check().ok, '前端静态资源版本与服务端一致');
 try { new vm.Script(srv, { filename: 'server.js' }); ok(true, 'server.js 语法可编译'); }
 catch (e) { ok(false, 'server.js 语法可编译：' + e.message); }
 

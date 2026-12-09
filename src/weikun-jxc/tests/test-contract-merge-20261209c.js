@@ -17,7 +17,7 @@ ok(/<div class="contract-merge-wrap" id="contractMergeWrap">[\s\S]*?id="tbl-cont
 ok(html.indexOf('id="tbl-contract"') < html.indexOf('detail-section-title') && html.indexOf('detail-section-title') < html.indexOf('id="tbl-contract-detail"'), '项目明细保持在汇总表下方原位置');
 ok(/\.contract-merge-wrap\{[^}]*border:1px solid var\(--wk-line\)/.test(cssNoComments), '合并窗口使用统一卡片边框');
 ok(/\.contract-merge-wrap>\.tbl-wrap\{[^}]*border:0/.test(cssNoComments), '合并窗口内部表格不再各自成卡片');
-ok(/\.contract-summary-wrap\{max-height:304px/.test(cssNoComments) && /\.contract-detail-wrap\{max-height:300px/.test(cssNoComments), '汇总区与明细节高度已按同屏阅读调整');
+ok(/\.contract-summary-wrap\{max-height:calc\(var\(--wk-row-h\) \* 6\)\}/.test(cssNoComments) && /\.contract-detail-wrap\{max-height:calc\(var\(--wk-row-h\) \* 6\)\}/.test(cssNoComments), '汇总区与明细节高度按同一行高公式统一（整行不露半行）');
 ok(/\.contract-merge-wrap \.tbl-wrap th\{[^}]*padding:12px 12px/.test(cssNoComments), '表头行距与列距已调整');
 ok(/\.contract-merge-wrap \.tbl-wrap td\{[^}]*padding:12px 12px/.test(cssNoComments), '单元格行距与列距已调整');
 ok(/\.contract-merge-wrap \.tbl-contract-detail\{[^}]*min-width:1654px/.test(cssNoComments), '明细列宽按内容长度重排');
