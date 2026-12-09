@@ -2648,6 +2648,53 @@
     applyContractToForm();
   }
 
+  /* 合同履约项目明细：字段与采购/销售明细保持一致，前 3 列固定，其余列横向滚动查看。
+     该表为只读展示，不新增业务写入口，避免影响合同履约原有汇总与筛选功能。 */
+  function renderContractDetail(records) {
+    var el = $('tbl-contract-detail');
+    if (!el) return;
+    var cnt = $('contractDetailCount');
+    if (cnt) cnt.textContent = '共 ' + records.length + ' 条明细';
+    if (!records.length) {
+      el.innerHTML = '<div class="empty">暂无项目明细</div>';
+      return;
+    }
+    var html = '<table class="tbl-contract-detail">' +
+      '<colgroup><col><col><col><col><col><col><col><col><col><col></colgroup>' +
+      '<thead><tr>' +
+      '<th>日期</th><th>合同编号</th><th>客户</th><th>产品/规格/粒度</th>' +
+      '<th>合同吨位</th><th>结算吨位</th><th>已出数量</th><th>未出数量</th>' +
+      '<th title="合同单价，取单据单价">单价</th><th>结算金额</th>' +
+      '</tr></thead><tbody>';
+    var totalQty = 0, totalActual = 0, totalShipped = 0, totalAmount = 0;
+    records.forEach(function (r) {
+      var a = recAmount(r), out = recShipped(r), left = recUnshipped(r);
+      totalQty += num(r.qty); totalActual += recQty(r); totalShipped += out; totalAmount += a;
+      var specText = [r.product, r.spec, r.gran].filter(Boolean).join(' / ') || '—';
+      html += '<tr>' +
+        '<td>' + esc(r.date || '—') + '</td>' +
+        '<td class="left"><b>' + esc(r.contract || '未关联合同') + '</b></td>' +
+        '<td class="left ck-ell" title="' + esc(r.party || '') + '">' + esc(r.party || '—') + '</td>' +
+        '<td class="left ck-ell" title="' + esc(specText) + '">' + esc(specText) + '</td>' +
+        '<td class="num">' + qty(r.qty) + '</td>' +
+        '<td class="num">' + qty(recQty(r)) + '</td>' +
+        '<td class="num">' + qty(out) + '</td>' +
+        '<td class="num">' + (left < -0.0005 ? '<span style="color:var(--red)">' + qty(left) + '</span>' : qty(left)) + '</td>' +
+        '<td class="num">' + money(r.price) + '</td>' +
+        '<td class="num"><b>¥' + money(a) + '</b></td>' +
+        '</tr>';
+    });
+    html += '</tbody><tfoot><tr>' +
+      '<td colspan="4">合计</td>' +
+      '<td class="num">' + qty(totalQty) + '</td>' +
+      '<td class="num">' + qty(totalActual) + '</td>' +
+      '<td class="num">' + qty(totalShipped) + '</td>' +
+      '<td class="num">' + qty(totalQty - totalShipped) + '</td>' +
+      '<td></td><td class="num">¥' + money(totalAmount) + '</td>' +
+      '</tr></tfoot></table>';
+    el.innerHTML = html;
+  }
+
   function renderContracts() {
     var kw = ($('ct-kw') ? $('ct-kw').value : '').trim().toLowerCase();
     var type = $('ct-type') ? $('ct-type').value : '';
@@ -2664,7 +2711,11 @@
       return true;
     }).sort(function (a, b) { return b.amount - a.amount; });
     $('contractCount').textContent = '共 ' + list.length + ' 个合同';
-    if (!list.length) { $('tbl-contract').innerHTML = '<div class="empty">暂无合同数据</div>'; return; }
+    if (!list.length) {
+      $('tbl-contract').innerHTML = '<div class="empty">暂无合同数据</div>';
+      renderContractDetail([]);
+      return;
+    }
     var html = '<table><thead><tr><th>合同编号</th><th>类型</th><th>往来单位</th><th>单数</th><th>合同金额</th><th>发货/到货吨位</th><th>已收付款</th><th>收款进度</th><th>已开票</th><th>开票进度</th></tr></thead><tbody>';
     list.forEach(function (m) {
       var payPct = m.amount ? Math.min(100, m.paid / m.amount * 100) : 0;
@@ -2675,6 +2726,11 @@
     });
     html += '</tbody></table>';
     $('tbl-contract').innerHTML = html;
+    var visibleNos = {};
+    list.forEach(function (m) { visibleNos[m.no] = true; });
+    var detail = state.data.records.filter(function (r) { return visibleNos[r.contract || '__none__']; })
+      .sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
+    renderContractDetail(detail);
   }
 
   /* ==================== 发票状态 & 合同详情面板 ==================== */
