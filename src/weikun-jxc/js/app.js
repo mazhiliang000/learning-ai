@@ -2651,51 +2651,43 @@
     applyContractToForm();
   }
 
-  /* 合同履约项目明细：字段与采购/销售明细保持一致，前 3 列固定，其余列横向滚动查看。
-     该表为只读展示，不新增业务写入口，避免影响合同履约原有汇总与筛选功能。 */
-  function renderContractDetail(records) {
-    var el = $('tbl-contract-detail');
-    if (!el) return;
-    var cnt = $('contractDetailCount');
-    if (cnt) cnt.textContent = '共 ' + records.length + ' 条明细';
-    if (!records.length) {
-      el.innerHTML = '<div class="empty">暂无项目明细</div>';
-      return;
-    }
-    var html = '<table class="tbl-contract-detail">' +
-      '<colgroup><col><col><col><col><col><col><col><col><col><col></colgroup>' +
-      '<thead><tr>' +
-      '<th>日期</th><th>合同编号</th><th>客户</th><th>产品/规格/粒度</th>' +
-      '<th>合同吨位</th><th>结算吨位</th><th>已出数量</th><th>未出数量</th>' +
-      '<th title="合同单价，取单据单价">单价</th><th>结算金额</th>' +
+  /* 合同履约：单一列表——一个合同一行，行内直接显示发货状态（进度 + 已出/未出吨位），
+     行首「明细」按钮就地展开该合同的订单明细（日期 / 产品规格粒度 / 吨位 / 单价 / 金额）。
+     展开区嵌在同一张表内，滚动容器高度固定，面板位置不跳动。 */
+  var ctOpen = {};   /* 合同编号 -> 是否展开，筛选或重渲染后仍保留 */
+  var ctRows = [];   /* 当前渲染出的行引用，供展开 / 收起使用 */
+
+  function ctLabel(no) { return no === '__none__' ? '未关联合同' : no; }
+
+  function ctSubTable(recs) {
+    if (!recs.length) return '<div class="ct-empty">该合同暂无订单明细</div>';
+    var h = '<table class="ct-sub-tbl"><thead><tr>' +
+      '<th>日期</th><th>产品 / 规格 / 粒度</th><th>合同吨位</th><th>结算吨位</th>' +
+      '<th>已出数量</th><th>未出数量</th><th>单价</th><th>结算金额</th><th>发货</th>' +
       '</tr></thead><tbody>';
-    var totalQty = 0, totalActual = 0, totalShipped = 0, totalAmount = 0;
-    records.forEach(function (r) {
-      var a = recAmount(r), out = recShipped(r), left = recUnshipped(r);
-      totalQty += num(r.qty); totalActual += recQty(r); totalShipped += out; totalAmount += a;
-      var specText = [r.product, r.spec, r.gran].filter(Boolean).join(' / ') || '—';
-      html += '<tr>' +
+    var tq = 0, ta = 0, to = 0, tm = 0;
+    recs.forEach(function (r) {
+      var left = recUnshipped(r), out = recShipped(r), amt = recAmount(r), act = recQty(r), q0 = num(r.qty);
+      tq += q0; ta += act; to += out; tm += amt;
+      var spec = [r.product, r.spec, r.gran].filter(Boolean).join(' / ') || '—';
+      var done = q0 > 0 && left <= 0.0005;
+      h += '<tr>' +
         '<td>' + esc(r.date || '—') + '</td>' +
-        '<td class="left"><b>' + esc(r.contract || '未关联合同') + '</b></td>' +
-        '<td class="left ck-ell" title="' + esc(r.party || '') + '">' + esc(r.party || '—') + '</td>' +
-        '<td class="left ck-ell" title="' + esc(specText) + '">' + esc(specText) + '</td>' +
-        '<td class="num">' + qty(r.qty) + '</td>' +
-        '<td class="num">' + qty(recQty(r)) + '</td>' +
+        '<td class="left">' + esc(spec) + '</td>' +
+        '<td class="num">' + qty(q0) + '</td>' +
+        '<td class="num">' + qty(act) + '</td>' +
         '<td class="num">' + qty(out) + '</td>' +
-        '<td class="num">' + (left < -0.0005 ? '<span style="color:var(--red)">' + qty(left) + '</span>' : qty(left)) + '</td>' +
+        '<td class="num">' + (left < -0.0005 ? '<span class="ct-neg">' + qty(left) + '</span>' : qty(left)) + '</td>' +
         '<td class="num">' + money(r.price) + '</td>' +
-        '<td class="num"><b>¥' + money(a) + '</b></td>' +
+        '<td class="num"><b>¥' + money(amt) + '</b></td>' +
+        '<td><span class="tag ' + (done ? 'ok' : 'wait') + '">' + (done ? '已发完' : '待发货') + '</span></td>' +
         '</tr>';
     });
-    html += '</tbody><tfoot><tr>' +
-      '<td colspan="4">合计</td>' +
-      '<td class="num">' + qty(totalQty) + '</td>' +
-      '<td class="num">' + qty(totalActual) + '</td>' +
-      '<td class="num">' + qty(totalShipped) + '</td>' +
-      '<td class="num">' + qty(totalQty - totalShipped) + '</td>' +
-      '<td></td><td class="num">¥' + money(totalAmount) + '</td>' +
-      '</tr></tfoot></table>';
-    el.innerHTML = html;
+    h += '</tbody><tfoot><tr><td colspan="2">合计</td>' +
+      '<td class="num">' + qty(tq) + '</td><td class="num">' + qty(ta) + '</td>' +
+      '<td class="num">' + qty(to) + '</td><td class="num">' + qty(tq - to) + '</td>' +
+      '<td></td><td class="num">¥' + money(tm) + '</td><td></td></tr></tfoot></table>';
+    return h;
   }
 
   function renderContracts() {
@@ -2704,36 +2696,83 @@
     var map = {};
     state.data.records.forEach(function (r) {
       var key = r.contract || '__none__';
-      if (!map[key]) map[key] = { no: key, type: r.type, party: r.party, amount: 0, qty: 0, paid: 0, invoiced: 0, count: 0 };
+      if (!map[key]) map[key] = { no: key, type: r.type, party: r.party, amount: 0, qty: 0, paid: 0, invoiced: 0, count: 0, out: 0, recs: [] };
       var m = map[key];
-      m.amount += recAmount(r); m.qty += recQty(r); m.paid += num(r.paid); m.invoiced += num(r.invoiced); m.count++;
+      m.amount += recAmount(r); m.qty += recQty(r); m.paid += num(r.paid);
+      m.invoiced += num(r.invoiced); m.out += recShipped(r); m.count++;
+      m.recs.push(r);
     });
     var list = Object.keys(map).map(function (k) { return map[k]; }).filter(function (m) {
       if (type && m.type !== type) return false;
       if (kw && (m.no + m.party).toLowerCase().indexOf(kw) < 0) return false;
       return true;
     }).sort(function (a, b) { return b.amount - a.amount; });
-    $('contractCount').textContent = '共 ' + list.length + ' 个合同';
+
+    var orders = list.reduce(function (a, m) { return a + m.count; }, 0);
+    $('contractCount').textContent = '共 ' + list.length + ' 个合同 · ' + orders + ' 条订单';
+
+    var el = $('tbl-contract');
+    ctRows = [];
     if (!list.length) {
-      $('tbl-contract').innerHTML = '<div class="empty">暂无合同数据</div>';
-      renderContractDetail([]);
+      el.innerHTML = '<div class="empty">暂无合同数据</div>';
       return;
     }
-    var html = '<table><thead><tr><th>合同编号</th><th>类型</th><th>往来单位</th><th>单数</th><th>合同金额</th><th>发货/到货吨位</th><th>已收付款</th><th>收款进度</th><th>已开票</th><th>开票进度</th></tr></thead><tbody>';
-    list.forEach(function (m) {
+    var html = '<table class="ct-table"><thead><tr>' +
+      '<th class="ct-exp-col">明细</th><th>合同编号</th><th>类型</th><th>往来单位</th>' +
+      '<th>合同金额</th><th>发货状态</th><th>收付款</th><th>开票</th>' +
+      '</tr></thead><tbody>';
+    list.forEach(function (m, i) {
+      var key = ctLabel(m.no);
+      var open = !!ctOpen[key];
       var payPct = m.amount ? Math.min(100, m.paid / m.amount * 100) : 0;
       var invPct = m.paid ? Math.min(100, m.invoiced / m.paid * 100) : 0;
-      html += '<tr><td class="left"><b>' + esc(m.no === '__none__' ? '未关联合同' : m.no) + '</b></td><td><span class="tag ' + (m.type === '销售' ? 'sale' : 'buy') + '">' + m.type + '</span></td><td class="left">' + esc(m.party) + '</td><td>' + m.count + '</td><td class="num">¥' + money(m.amount) + '</td><td class="num">' + qty(m.qty) + ' 吨</td><td class="num">¥' + money(m.paid) + '</td>' +
-        '<td><div class="prog"><i style="width:' + payPct.toFixed(1) + '%"></i></div>' + payPct.toFixed(0) + '%</td>' +
-        '<td class="num">¥' + money(m.invoiced) + '</td><td><div class="prog"><i style="width:' + invPct.toFixed(1) + '%"></i></div>' + invPct.toFixed(0) + '%</td></tr>';
+      var shipPct = m.qty ? Math.min(100, m.out / m.qty * 100) : 0;
+      var unOut = m.qty - m.out;
+      html += '<tr class="ct-main" data-i="' + i + '">' +
+        '<td class="ct-exp-col"><button type="button" class="ct-toggle' + (open ? ' open' : '') +
+          '" onclick="toggleContractRow(' + i + ')" title="展开 / 收起该合同的订单明细" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+          '<svg class="ct-caret" viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><path d="M4.2 2.2 8 6l-3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+          '<span class="ct-toggle-txt">' + m.count + '</span></button></td>' +
+        '<td class="left ct-no" title="' + esc(key) + '"><span class="ct-ell"><b>' + esc(key) + '</b></span></td>' +
+        '<td class="ct-type"><span class="tag ' + (m.type === '销售' ? 'sale' : 'buy') + '">' + esc(m.type) + '</span></td>' +
+        '<td class="left ct-party" title="' + esc(m.party) + '"><span class="ct-ell">' + esc(m.party) + '</span></td>' +
+        '<td class="num ct-amt"><b>¥' + money(m.amount) + '</b></td>' +
+        '<td class="ct-ship"><div class="pcell ct-ship-in"><div class="prog"><i style="width:' + shipPct.toFixed(1) + '%"></i></div>' +
+          '<span class="ct-ship-txt">' + qty(m.out) + ' / ' + qty(m.qty) + ' 吨' +
+          (unOut > 0.0005 ? ' · <em>未出 ' + qty(unOut) + '</em>' : ' · <em class="ok">已发完</em>') + '</span></div></td>' +
+        '<td><div class="pcell pcell-money"><b>¥' + money(m.paid) + '</b>' +
+          '<div class="prog"><i style="width:' + payPct.toFixed(1) + '%"></i></div>' +
+          '<span>' + payPct.toFixed(0) + '%</span></div></td>' +
+        '<td><div class="pcell pcell-money"><b>¥' + money(m.invoiced) + '</b>' +
+          '<div class="prog"><i style="width:' + invPct.toFixed(1) + '%"></i></div>' +
+          '<span>' + invPct.toFixed(0) + '%</span></div></td>' +
+        '</tr>';
+      var sorted = m.recs.slice().sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
+      html += '<tr class="ct-sub" data-i="' + i + '"' + (open ? '' : ' hidden') + '>' +
+        '<td colspan="8"><div class="ct-sub-in">' + ctSubTable(sorted) + '</div></td></tr>';
     });
     html += '</tbody></table>';
-    $('tbl-contract').innerHTML = html;
-    var visibleNos = {};
-    list.forEach(function (m) { visibleNos[m.no] = true; });
-    var detail = state.data.records.filter(function (r) { return visibleNos[r.contract || '__none__']; })
-      .sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
-    renderContractDetail(detail);
+    el.innerHTML = html;
+
+    [].slice.call(el.querySelectorAll('tr.ct-main')).forEach(function (tr, i) {
+      ctRows.push({ no: ctLabel(list[i].no), main: tr, sub: tr.nextElementSibling, btn: tr.querySelector('.ct-toggle') });
+    });
+  }
+
+  function toggleContractRow(i, force) {
+    var it = ctRows[i];
+    if (!it) return;
+    var open = force === undefined ? !(it.sub && !it.sub.hidden) : !!force;
+    if (it.sub) it.sub.hidden = !open;
+    if (it.btn) {
+      it.btn.classList.toggle('open', open);
+      it.btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    ctOpen[it.no] = open;
+  }
+
+  function toggleAllContractRows(open) {
+    ctRows.forEach(function (it, i) { toggleContractRow(i, open); });
   }
 
   /* ==================== 发票状态 & 合同详情面板 ==================== */
@@ -3762,6 +3801,8 @@
   window.refreshRecordUploadVisibility = refreshRecordUploadVisibility;
   window.useContractForSales = useContractForSales;
   window.renderContracts = renderContracts;
+  window.toggleContractRow = toggleContractRow;
+  window.toggleAllContractRows = toggleAllContractRows;
   window.renderInvoice = renderInvoice;
   window.openInvoiceForm = openInvoiceForm;
   window.onInvoiceRecordChange = onInvoiceRecordChange;

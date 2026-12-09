@@ -503,48 +503,6 @@ body{font-size:15px;line-height:1.7}
 .calc-tip,.upload-tip{line-height:1.7;color:#56616e}
 
 /* ============================================================
-   20261209 合同履约项目明细
-   复用采购/销售明细的字段口径与深浅绿表格样式；前 3 列固定，
-   其余列在 .tbl-wrap 容器内横向滚动，固定列不随内容滑出。
-   ============================================================ */
-.detail-section-title{
-  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
-  margin:14px 0 8px;padding:0 2px;
-  font-size:14px;font-weight:600;color:var(--green-900);
-}
-.detail-section-title .detail-hint{font-size:12.5px;font-weight:400;color:#56616e}
-.contract-detail-wrap{max-height:360px}
-.tbl-contract-detail{
-  --cd-w1:112px;--cd-w2:218px;--cd-w3:218px;--cd-w4:260px;
-  --cd-w5:118px;--cd-w6:118px;--cd-w7:118px;--cd-w8:118px;
-  --cd-w9:118px;--cd-w10:140px;
-  table-layout:fixed;min-width:1538px;width:100%;
-}
-.tbl-contract-detail col:nth-child(1){width:var(--cd-w1)}
-.tbl-contract-detail col:nth-child(2){width:var(--cd-w2)}
-.tbl-contract-detail col:nth-child(3){width:var(--cd-w3)}
-.tbl-contract-detail col:nth-child(4){width:var(--cd-w4)}
-.tbl-contract-detail col:nth-child(5){width:var(--cd-w5)}
-.tbl-contract-detail col:nth-child(6){width:var(--cd-w6)}
-.tbl-contract-detail col:nth-child(7){width:var(--cd-w7)}
-.tbl-contract-detail col:nth-child(8){width:var(--cd-w8)}
-.tbl-contract-detail col:nth-child(9){width:var(--cd-w9)}
-.tbl-contract-detail col:nth-child(10){width:var(--cd-w10)}
-.tbl-contract-detail th,.tbl-contract-detail td{box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}
-.tbl-contract-detail td.ck-ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tbl-contract-detail thead th:nth-child(-n+3),
-.tbl-contract-detail tbody td:nth-child(-n+3),
-.tbl-contract-detail tfoot td:nth-child(-n+3){position:sticky;background:var(--card);z-index:3}
-.tbl-contract-detail thead th:nth-child(-n+3){top:0;background:var(--green-800);color:#fff;z-index:6}
-.tbl-contract-detail tfoot td:nth-child(-n+3){bottom:0;background:var(--green-100);z-index:4}
-.tbl-contract-detail thead th:nth-child(1),.tbl-contract-detail tbody td:nth-child(1),.tbl-contract-detail tfoot td:nth-child(1){left:0}
-.tbl-contract-detail thead th:nth-child(2),.tbl-contract-detail tbody td:nth-child(2),.tbl-contract-detail tfoot td:nth-child(2){left:var(--cd-w1)}
-.tbl-contract-detail thead th:nth-child(3),.tbl-contract-detail tbody td:nth-child(3),.tbl-contract-detail tfoot td:nth-child(3){left:calc(var(--cd-w1) + var(--cd-w2))}
-.tbl-contract-detail thead th:nth-child(3),.tbl-contract-detail tbody td:nth-child(3),.tbl-contract-detail tfoot td:nth-child(3){box-shadow:10px 0 12px -10px rgba(21,37,28,.5)}
-.tbl-contract-detail tbody tr:nth-child(even) td:nth-child(-n+3){background:#fafcfb}
-.tbl-contract-detail tbody tr:hover td:nth-child(-n+3){background:#f8fafc}
-
-/* ============================================================
    11. 20261209b 版式统一：字体 / 字号 / 层级 / 行距 / 对齐
    作用范围限定为业务界面 UI；合同纸张 .nc-paper 与过磅单
    .weigh-doc 保留原有单据版式，不受本层影响。
@@ -598,64 +556,6 @@ button,input,select,textarea{font-family:inherit}
 .nav button .lbl{text-align:left}
 .modal-head h3{font-size:var(--wk-fs-section);line-height:var(--wk-lh-tight);font-weight:600;text-align:left}
 .tag,.mini-btn{font-size:var(--wk-fs-caption);line-height:var(--wk-lh-tight)}
-
-/* ============================================================
-   12. 20261209c 合同履约窗口合并与间距优化
-   汇总表与项目明细并入同一窗口，明细保持在原汇总表下方位置；
-   前 3 列继续固定，行距/列距按 14-15px 字号重新排布。
-   ============================================================ */
-.contract-merge-wrap{
-  border:1px solid var(--wk-line);
-  border-radius:var(--wk-radius);
-  background:var(--card);
-  box-shadow:var(--wk-shadow);
-  overflow:hidden;
-}
-.contract-merge-wrap>.tbl-wrap{
-  border:0;border-radius:0;box-shadow:none;background:transparent;margin:0;
-}
-.contract-summary-wrap{max-height:343px;border-bottom:1px solid var(--wk-line-2)}
-/* 实测行高：表头 48px、数据行 59px。汇总 343 = 48 + 5×59，
-   明细 343 = 48 + 4×59 + 合计行 59，滚动区静止时不再露出半行。 */
-.contract-merge-wrap .detail-section-title{
-  margin:0;padding:12px 18px 10px;
-  background:#f7faf8;border-bottom:1px solid var(--wk-line-2);
-  font-size:var(--wk-fs-section);line-height:var(--wk-lh-tight);
-}
-.contract-merge-wrap .detail-section-title .detail-hint{font-size:var(--wk-fs-note);line-height:var(--wk-lh-ui)}
-.contract-detail-wrap{max-height:343px}
-
-.contract-summary-wrap table{min-width:1240px}
-.contract-merge-wrap .tbl-wrap th{
-  padding:12px 12px;font-size:var(--wk-fs-table);line-height:var(--wk-lh-ui);
-  text-align:center;white-space:nowrap;
-}
-.contract-merge-wrap .tbl-wrap td{
-  padding:12px 12px;font-size:var(--wk-fs-table);line-height:var(--wk-lh-ui);
-  text-align:center;vertical-align:middle;
-}
-.contract-merge-wrap .tbl-wrap .prog{margin-bottom:4px}
-
-.contract-merge-wrap .tbl-contract-detail{
-  --cd-w1:124px;--cd-w2:236px;--cd-w3:236px;--cd-w4:288px;
-  --cd-w5:124px;--cd-w6:124px;--cd-w7:124px;--cd-w8:124px;
-  --cd-w9:124px;--cd-w10:150px;
-  min-width:1654px;width:100%;
-}
-.contract-merge-wrap .tbl-contract-detail col:nth-child(1){width:var(--cd-w1)}
-.contract-merge-wrap .tbl-contract-detail col:nth-child(2){width:var(--cd-w2)}
-.contract-merge-wrap .tbl-contract-detail col:nth-child(3){width:var(--cd-w3)}
-.contract-merge-wrap .tbl-contract-detail col:nth-child(4){width:var(--cd-w4)}
-.contract-merge-wrap .tbl-contract-detail col:nth-child(5){width:var(--cd-w5)}
-.contract-merge-wrap .tbl-contract-detail col:nth-child(6){width:var(--cd-w6)}
-.contract-merge-wrap .tbl-contract-detail col:nth-child(7){width:var(--cd-w7)}
-.contract-merge-wrap .tbl-contract-detail col:nth-child(8){width:var(--cd-w8)}
-.contract-merge-wrap .tbl-contract-detail col:nth-child(9){width:var(--cd-w9)}
-.contract-merge-wrap .tbl-contract-detail col:nth-child(10){width:var(--cd-w10)}
-.contract-merge-wrap .tbl-contract-detail td.ck-ell{
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:16px;
-}
-
 
 /* ============================================================
    13. 20261209f 排版统一层（字体 / 字号 / 行距 / 列距 / 对齐 / 布局）
@@ -768,42 +668,17 @@ body{font-size:var(--wk-fs-body);line-height:var(--wk-lh-ui);letter-spacing:.01e
 .ew-login-motto .quote{font-size:38px;line-height:1.4}
 .ew-login-motto .desc{font-size:var(--wk-fs-note);line-height:1.9}
 
-/* 13.9 合同履约合并面板：行高固定 46px（表头 1 行 + 数据 5 行），
-   汇总 max-height = 46×6 = 276；明细 = 表头 + 4 行 + 合计行 = 46×6 = 276，
-   滚动区静止时始终整行对齐，不露半行 */
-.contract-merge-wrap .tbl-wrap th,
-.contract-merge-wrap .tbl-wrap td{
-  padding:var(--wk-cell-y) var(--wk-cell-x);
-  font-size:var(--wk-fs-table);
-}
-.contract-merge-wrap .tbl-wrap th{line-height:var(--wk-lh-tight)}
-/* 进度条改为行内显示：进度条与百分比同处一行、垂直居中，
-   单元格不再被两层内容撑高，汇总行与明细行同为 46px */
-.contract-merge-wrap .tbl-wrap .prog{
-  display:inline-block;vertical-align:middle;
-  width:56px;min-width:56px;height:6px;margin:0 6px 0 0;
-}
-.contract-merge-wrap .tbl-wrap td{line-height:var(--wk-lh-table)}
-.contract-merge-wrap thead tr,.contract-merge-wrap tbody tr,.contract-merge-wrap tfoot tr{height:var(--wk-row-h)}
-.contract-summary-wrap{max-height:calc(var(--wk-row-h) * 6)}
-.contract-detail-wrap{max-height:calc(var(--wk-row-h) * 6)}
-.contract-merge-wrap .detail-section-title{
-  margin:0;padding:13px 18px 11px;font-size:var(--wk-fs-section);line-height:var(--wk-lh-tight);
-  background:#f7faf8;border-bottom:1px solid var(--wk-line-2);
-}
-.contract-merge-wrap .tbl-contract-detail td.ck-ell{padding-right:16px}
+/* 13.10 报表页：两张分析卡改为整宽单列，列不再被裁切；
+   页内表格本就比卡片宽，并排会长期露出半列 */
+#page-reports .grid-2{grid-template-columns:1fr;gap:16px}
 
-/* 13.10 报表页：两张分析卡改为整宽单列，列不再被裁切；
-   页内表格本就比卡片宽，并排会长期露出半列 */
-#page-reports .grid-2{grid-template-columns:1fr;gap:16px}
-
-/* 13.10 看板并排卡片：指标块统一两列栅格，左右卡片行数一致，
-   避免一侧内容少被拉高后出现大片空白；微小字号并入字阶 */
-.grid-2 .mini-stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}
-.mini-item{min-width:0}
-.mini-item .mh,.mini-item .ms{font-size:var(--wk-fs-caption);line-height:1.6}
-.mini-item .mv{font-size:18px;line-height:1.35}
-
+/* 13.10 看板并排卡片：指标块统一两列栅格，左右卡片行数一致，
+   避免一侧内容少被拉高后出现大片空白；微小字号并入字阶 */
+.grid-2 .mini-stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}
+.mini-item{min-width:0}
+.mini-item .mh,.mini-item .ms{font-size:var(--wk-fs-caption);line-height:1.6}
+.mini-item .mv{font-size:18px;line-height:1.35}
+
 /* 13.10 窄屏：字号同步下调一级，行距保持同一比例 */
 @media(max-width:820px){
   .topbar h2{font-size:18px}
@@ -820,4 +695,154 @@ body{font-size:var(--wk-fs-body);line-height:var(--wk-lh-ui);letter-spacing:.01e
   .tbl-contract-detail thead th:nth-child(n+2),
   .tbl-contract-detail tbody td:nth-child(n+2),
   .tbl-contract-detail tfoot td:nth-child(n+2){position:static;box-shadow:none}
+}
+
+/* ============================================================
+   14. 20261209g 合同履约「单列表」+ 侧栏放大 + 主数据区紧凑化
+   14.1 合同履约：一个合同一行，行内直接看发货状态，行首展开订单明细
+   14.2 侧栏：字号上调，命中率更高的点击高度
+   14.3 主数据区：行高 46→42、单元格 13→12、卡片与工具栏收紧，
+        字号保持 14px 不变，靠留白而不是缩字来压缩观感
+   ============================================================ */
+:root{
+  --wk-cell-x:12px;--wk-cell-y:10px;--wk-row-h:42px;--wk-ctl-h:32px;
+}
+
+/* ---------- 14.1 合同履约单列表 ---------- */
+.contract-merge-wrap{
+  border:1px solid var(--wk-line);
+  border-radius:var(--wk-radius);
+  background:var(--card);
+  box-shadow:var(--wk-shadow);
+  overflow:hidden;
+}
+.contract-list-wrap{
+  border:0;border-radius:0;box-shadow:none;background:transparent;
+  max-height:calc(var(--wk-row-h) * 11 + 2px);
+  overflow:auto;
+}
+.ct-table{min-width:1104px;width:100%}
+/* 列宽与截断：编号/单位超长时省略，鼠标悬停看全称 */
+.ct-ell{display:block;max-width:148px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-no .ct-ell{max-width:146px}
+.ct-type{width:72px}
+.ct-no{width:168px}
+.ct-party{width:172px}
+.ct-amt{width:116px}
+.pcell-money{justify-content:flex-end;gap:6px;min-width:150px}
+.pcell-money>b{font-weight:600;color:var(--wk-900);min-width:76px;text-align:right}
+.pcell-money .prog{flex:0 0 38px;width:38px}
+.pcell-money>span{min-width:30px;text-align:right}
+/* 表头与数据行统一 42px：列头与数据严格对齐，滚动区整行显示 */
+.ct-table thead th{height:42px;box-sizing:border-box}
+/* 单列表信息密度高，左右内边距收到 8px，8 列可在 1440 下完整呈现 */
+.ct-table thead th,.ct-table tbody tr.ct-main>td{padding-left:8px;padding-right:8px}
+.ct-table tbody tr.ct-main{height:42px}
+
+.ct-exp-col{width:66px;text-align:center;padding-left:8px!important;padding-right:8px!important}
+.ct-toggle{
+  display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;
+  border:1px solid #d7e4dc;border-radius:12px;background:#fff;
+  font-family:inherit;font-size:12px;line-height:1;color:var(--wk-accent);cursor:pointer;
+  transition:background .15s,border-color .15s;
+}
+.ct-toggle:hover{background:#f1f8f4;border-color:var(--wk-accent-2)}
+.ct-toggle .ct-caret{display:inline-block;font-size:10px;transition:transform .16s}
+.ct-toggle.open .ct-caret{transform:rotate(90deg)}
+.ct-toggle .ct-toggle-txt{font-variant-numeric:tabular-nums}
+.ct-ship{width:212px;min-width:212px;white-space:nowrap}
+.ct-ship .prog{display:inline-block;vertical-align:middle;width:50px;min-width:50px;height:6px;margin:0 7px 0 0}
+.ct-ship-txt{font-size:12.5px;color:var(--wk-ink-2)}
+.ct-ship-txt em{font-style:normal;color:var(--amber)}
+.ct-ship-txt em.ok{color:var(--green-700)}
+
+.pcell{display:flex;align-items:center;gap:7px;min-width:0}
+.pcell .prog{flex:0 0 48px;width:48px;min-width:48px;height:6px;margin:0}
+.pcell>span{font-size:12.5px;color:var(--wk-ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ct-ship-in{justify-content:flex-start;min-width:206px}
+.ct-ship-in .prog{flex:0 0 50px;width:50px}
+
+/* 展开后的订单明细：嵌在外层表格内，浅底、白卡、无明显第二层表头压迫感 */
+.ct-sub>td{padding:0!important;background:#f6faf8;border-bottom:1px solid var(--wk-line-2)!important}
+.ct-sub-in{padding:8px 12px 12px 60px}
+.ct-sub-tbl{
+  width:100%;border-collapse:collapse;background:#fff;
+  border:1px solid var(--wk-line);border-radius:8px;overflow:hidden;
+}
+.ct-sub-tbl thead th{
+  position:static;background:#eef4f0!important;color:var(--wk-800)!important;
+  font-size:12.5px;font-weight:600;padding:8px 10px!important;letter-spacing:.02em;
+  border-bottom:1px solid var(--wk-line);
+}
+.ct-sub-tbl td{
+  padding:8px 10px!important;background:#fff;font-size:13px;line-height:1.5;
+  border-bottom:1px solid var(--wk-line-2);text-align:center;vertical-align:middle;
+}
+.ct-sub-tbl tbody tr{height:36px!important}
+.ct-sub-tbl tbody tr:last-child td{border-bottom:0}
+.ct-sub-tbl tfoot td{background:#f4f8f5!important;font-weight:600;color:var(--wk-900)}
+.ct-sub-tbl td.left{text-align:left}
+.ct-sub-tbl td.num{text-align:right;font-variant-numeric:tabular-nums}
+.ct-empty{padding:14px;text-align:center;color:var(--wk-ink-3);font-size:13px}
+.ct-neg{color:var(--red)}
+tr.ct-sub[hidden]{display:none}
+.tag.ok{background:#e2f3e9;color:#1b5c3f}
+.tag.wait{background:#fdf1dc;color:#8a5a00}
+
+/* ---------- 14.2 侧栏字号放大 ---------- */
+.brand h1{font-size:16px;line-height:1.35}
+.brand p{font-size:11.5px;line-height:1.5}
+.brand .brand-en{font-size:10.5px;letter-spacing:.14em}
+.nav-title{font-size:11.5px;letter-spacing:.12em;padding:12px 10px 7px}
+.nav button{font-size:14px;height:36px;padding:0 11px;border-radius:8px}
+.nav button .ico{width:20px;flex:0 0 20px}
+.nav button .ico svg{width:17px;height:17px}
+.side-foot{font-size:11px;line-height:1.8}
+
+/* ---------- 14.3 主数据区紧凑化（字号不变，收紧留白） ---------- */
+.topbar{min-height:64px;margin-bottom:14px;padding:10px 26px}
+.topbar h2{font-size:19px}
+.card{padding:16px 18px}
+.card h3{font-size:15.5px;padding-bottom:10px;margin-bottom:12px}
+.kpis{gap:12px;margin-bottom:14px}
+.kpi{padding:14px 16px}
+.kpi .value{font-size:21px}
+.grid-2{gap:14px;margin-bottom:14px}
+.note{padding:10px 14px;font-size:13px;line-height:1.7;margin-bottom:12px}
+.toolbar{gap:8px}
+.toolbar input,.toolbar select{height:var(--wk-ctl-h);font-size:13px;padding:0 9px}
+.btn{height:var(--wk-ctl-h);padding:0 13px;font-size:13px;border-radius:8px}
+.btn.sm{height:28px;padding:0 10px;font-size:12.5px}
+.tbl-wrap th{font-size:13.5px;padding:10px 12px}
+.tbl-wrap td{font-size:14px;padding:10px 12px}
+.modal-head{padding:14px 18px}
+.form{padding:16px 18px;gap:12px 16px}
+
+/* 低分辨率屏：侧栏保持放大后的可读性，同时保证 13 个入口一屏可见 */
+@media(max-height:880px){
+  .brand{padding:12px 16px 10px}
+  .nav-title{font-size:11px;padding:9px 10px 5px}
+  .nav button{height:33px;font-size:13.5px}
+  .side-foot{font-size:10.5px;padding:10px 16px 12px}
+}
+@media(max-height:780px){
+  .nav button{height:31px;font-size:13px}
+  .brand p,.brand .brand-en{display:none}
+  .side-foot{display:none}
+}
+
+/* 窄屏：合约列表压缩为单列可读，明细跟随行内展开 */
+@media(max-width:820px){
+  .contract-list-wrap{max-height:66vh}
+  .ct-table{min-width:1120px}
+  .ct-ship{min-width:180px}
+  .ct-sub-in{padding:6px 8px 10px}
+  /* 手机端：明细贴在视口左侧并限制在屏宽内，明细表自身横向滑动，
+     不隐藏任何列，避免信息缺失也不撑破布局 */
+  .ct-sub-in{position:sticky;left:0;width:calc(100vw - 30px);max-width:100%;
+    overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px 8px 10px}
+  .ct-sub-tbl{width:100%;min-width:560px}
+  .nav button{font-size:13.5px;height:34px}
+  .nav-title{font-size:11px}
+  .side-foot{font-size:10.5px}
 }
