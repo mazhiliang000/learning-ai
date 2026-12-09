@@ -33,8 +33,8 @@ ok(mark.slice(25, 26).toString('latin1') === '\u0006' || mark.slice(0, 8).toStri
 
 /* ---------- B. 页面引用 ---------- */
 ok(/css\/style\.css\?v=20261206[abcde]/.test(html), '基础样式表版本号已升级');
-ok(/css\/enterprise\.css\?v=2026120[68][abcde]/.test(html), '企业视觉层已引入且带版本号');
-ok(html.search(/style\.css\?v=20261206[abcde]/) < html.search(/enterprise\.css\?v=2026120[68][abcde]/), '企业层在基础样式之后加载（覆盖生效）');
+ok(/css\/enterprise\.css\?v=202612(?:08[abcde]|09[ab])/.test(html), '企业视觉层已引入且带版本号');
+ok(html.search(/style\.css\?v=20261206[abcde]/) < html.search(/enterprise\.css\?v=202612(?:08[abcde]|09[ab])/), '企业层在基础样式之后加载（覆盖生效）');
 ok(/rel="icon"[^>]*assets\/brand\/logo-tile\.png/.test(html), '浏览器标签图标使用企业 logo');
 ok(/<meta name="theme-color" content="#0e261e">/.test(html), '主题色与品牌深绿一致');
 ok(/宁夏纬坤寰宸工贸有限公司/.test(html), '页面含企业主体全称');

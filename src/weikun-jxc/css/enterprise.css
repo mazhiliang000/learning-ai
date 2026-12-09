@@ -501,3 +501,100 @@ body{font-size:15px;line-height:1.7}
 .btn.primary:hover,.g-button--primary:hover{background:#194a6b}
 /* 上传区：更明确的拖拽感提示 */
 .calc-tip,.upload-tip{line-height:1.7;color:#56616e}
+
+/* ============================================================
+   20261209 合同履约项目明细
+   复用采购/销售明细的字段口径与深浅绿表格样式；前 3 列固定，
+   其余列在 .tbl-wrap 容器内横向滚动，固定列不随内容滑出。
+   ============================================================ */
+.detail-section-title{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  margin:14px 0 8px;padding:0 2px;
+  font-size:14px;font-weight:600;color:var(--green-900);
+}
+.detail-section-title .detail-hint{font-size:12.5px;font-weight:400;color:#56616e}
+.contract-detail-wrap{max-height:360px}
+.tbl-contract-detail{
+  --cd-w1:112px;--cd-w2:218px;--cd-w3:218px;--cd-w4:260px;
+  --cd-w5:118px;--cd-w6:118px;--cd-w7:118px;--cd-w8:118px;
+  --cd-w9:118px;--cd-w10:140px;
+  table-layout:fixed;min-width:1538px;width:100%;
+}
+.tbl-contract-detail col:nth-child(1){width:var(--cd-w1)}
+.tbl-contract-detail col:nth-child(2){width:var(--cd-w2)}
+.tbl-contract-detail col:nth-child(3){width:var(--cd-w3)}
+.tbl-contract-detail col:nth-child(4){width:var(--cd-w4)}
+.tbl-contract-detail col:nth-child(5){width:var(--cd-w5)}
+.tbl-contract-detail col:nth-child(6){width:var(--cd-w6)}
+.tbl-contract-detail col:nth-child(7){width:var(--cd-w7)}
+.tbl-contract-detail col:nth-child(8){width:var(--cd-w8)}
+.tbl-contract-detail col:nth-child(9){width:var(--cd-w9)}
+.tbl-contract-detail col:nth-child(10){width:var(--cd-w10)}
+.tbl-contract-detail th,.tbl-contract-detail td{box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}
+.tbl-contract-detail td.ck-ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl-contract-detail thead th:nth-child(-n+3),
+.tbl-contract-detail tbody td:nth-child(-n+3),
+.tbl-contract-detail tfoot td:nth-child(-n+3){position:sticky;background:var(--card);z-index:3}
+.tbl-contract-detail thead th:nth-child(-n+3){top:0;background:var(--green-800);color:#fff;z-index:6}
+.tbl-contract-detail tfoot td:nth-child(-n+3){bottom:0;background:var(--green-100);z-index:4}
+.tbl-contract-detail thead th:nth-child(1),.tbl-contract-detail tbody td:nth-child(1),.tbl-contract-detail tfoot td:nth-child(1){left:0}
+.tbl-contract-detail thead th:nth-child(2),.tbl-contract-detail tbody td:nth-child(2),.tbl-contract-detail tfoot td:nth-child(2){left:var(--cd-w1)}
+.tbl-contract-detail thead th:nth-child(3),.tbl-contract-detail tbody td:nth-child(3),.tbl-contract-detail tfoot td:nth-child(3){left:calc(var(--cd-w1) + var(--cd-w2))}
+.tbl-contract-detail thead th:nth-child(3),.tbl-contract-detail tbody td:nth-child(3),.tbl-contract-detail tfoot td:nth-child(3){box-shadow:10px 0 12px -10px rgba(21,37,28,.5)}
+.tbl-contract-detail tbody tr:nth-child(even) td:nth-child(-n+3){background:#fafcfb}
+.tbl-contract-detail tbody tr:hover td:nth-child(-n+3){background:#f8fafc}
+
+/* ============================================================
+   11. 20261209b 版式统一：字体 / 字号 / 层级 / 行距 / 对齐
+   作用范围限定为业务界面 UI；合同纸张 .nc-paper 与过磅单
+   .weigh-doc 保留原有单据版式，不受本层影响。
+   ============================================================ */
+:root{
+  --wk-font-ui:"Inter","Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",-apple-system,"Segoe UI",Roboto,sans-serif;
+  --wk-fs-caption:12px;
+  --wk-fs-note:13px;
+  --wk-fs-table:14px;
+  --wk-fs-body:15px;
+  --wk-fs-section:16px;
+  --wk-fs-title:20px;
+  --wk-lh-tight:1.4;
+  --wk-lh-ui:1.65;
+  --wk-lh-note:1.8;
+}
+body{font-family:var(--wk-font-ui);font-size:var(--wk-fs-body);line-height:var(--wk-lh-ui);letter-spacing:.01em}
+button,input,select,textarea{font-family:inherit}
+
+/* 层级：页面标题 > 卡片/区块标题 > 正文 > 辅助说明；统一左对齐 */
+.topbar h2{font-size:var(--wk-fs-title);line-height:var(--wk-lh-tight);font-weight:600;text-align:left;letter-spacing:.01em}
+.topbar .sub,.ew-crumb,.save-status,.count-info{font-size:var(--wk-fs-note);line-height:var(--wk-lh-ui);text-align:left}
+.card h3,.detail-section-title{font-size:var(--wk-fs-section);line-height:var(--wk-lh-tight);font-weight:600;text-align:left;letter-spacing:.02em}
+.card h3 small,.detail-section-title .detail-hint,.kpi .label,.kpi .hint,.field label,.kv-grid .k{font-size:var(--wk-fs-note);line-height:var(--wk-lh-ui)}
+.kpi .value{font-size:22px;line-height:var(--wk-lh-tight);font-weight:600}
+.note,.calc-tip,.upload-tip,.alert-item{font-size:var(--wk-fs-note);line-height:var(--wk-lh-note);text-align:left}
+
+/* 表格：表头与正文同字号、以字重区分层级；文本居中、数字右对齐、长文本左对齐 */
+.tbl-wrap th,.tbl-record-list th,.tbl-sticky-ops th,.tbl-contract-detail th{
+  font-size:var(--wk-fs-table);line-height:var(--wk-lh-tight);font-weight:600;text-align:center;
+}
+.tbl-wrap td,.tbl-record-list td,.tbl-sticky-ops td,.tbl-contract-detail td{
+  font-size:var(--wk-fs-table);line-height:var(--wk-lh-tight);text-align:center;vertical-align:middle;
+}
+.tbl-wrap td.num,.tbl-record-list td.num,.tbl-sticky-ops td.num,.tbl-contract-detail td.num{
+  text-align:right;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;
+}
+.tbl-wrap td.left,.tbl-record-list td.left,.tbl-sticky-ops td.left,.tbl-contract-detail td.left{text-align:left}
+.tbl-wrap tfoot td,.tbl-record-list tfoot td,.tbl-sticky-ops tfoot td,.tbl-contract-detail tfoot td{font-weight:600}
+
+/* 表单与键值网格：标签居中、输入值左对齐、数字右对齐，取值统一行距 */
+.field label{text-align:center;font-weight:500}
+.field input,.field select,.field textarea,.toolbar input,.toolbar select{font-size:var(--wk-fs-table);line-height:var(--wk-lh-ui);text-align:left}
+.field input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+.kv-grid{row-gap:12px;column-gap:14px}
+.kv-grid .k{text-align:center;color:var(--wk-ink-2)}
+.kv-grid .v{font-size:var(--wk-fs-body);line-height:var(--wk-lh-ui);text-align:left}
+
+/* 按钮、导航、弹窗标题与标签：统一字号和垂直居中 */
+.btn,.topbar .btn,.toolbar .btn,.nav button{font-size:var(--wk-fs-note);line-height:var(--wk-lh-ui);text-align:center}
+.nav button .lbl{text-align:left}
+.modal-head h3{font-size:var(--wk-fs-section);line-height:var(--wk-lh-tight);font-weight:600;text-align:left}
+.tag,.mini-btn{font-size:var(--wk-fs-caption);line-height:var(--wk-lh-tight)}
