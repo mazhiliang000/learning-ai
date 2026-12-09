@@ -31,8 +31,10 @@ const headMatch = js.match(/<th class="ct-exp-col">明细<\/th><th>([\s\S]*?)<\/
 ok(!!headMatch, '存在单表头定义');
 if (headMatch) {
   const heads = headMatch[1].match(/<th>([^<]+)<\/th>/g).map((s) => s.replace(/<\/?th>/g, ''));
-  ok(heads.join('|') === '类型|往来单位|合同金额|发货状态|收付款|开票',
+  ok(heads.join('|') === '类型|往来单位|合同金额|发货状态|已付 / 未付|开票',
     '明细列之后的 6 列为：' + heads.join(' / '));
+  ok(/已付\/未付/.test(js) && /ct-unpaid/.test(js), '收付款列以「已付/未付」金额形式展示');
+  ok(/var unPaid = m\.amount - m\.paid;/.test(js), '未付金额 = 合同金额 − 已付金额（仅展示，不回写数据）');
   ok(heads.includes('发货状态'), '表头包含「发货状态」');
 }
 ok(/ct-ship/.test(js) && /已出 /.test(js) === false, '发货状态由进度条 + 已出/总量文本构成');

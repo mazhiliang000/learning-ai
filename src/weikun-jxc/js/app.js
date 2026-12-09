@@ -707,6 +707,10 @@
     $('pageSub').textContent = PAGE_META[page][1];
     updateBreadcrumb(page);
     $('sidebar').classList.remove('open');
+    /* 合同履约页隐藏右上角「＋ 新增记录」：该按钮是全局单据入口（采购/销售），
+       在合同页点击只会弹出采购单，与本页业务无关；仅本页隐藏，其他页与功能不变。 */
+    var qa = $('btnQuickAdd');
+    if (qa) qa.style.display = (page === 'contract') ? 'none' : '';
     renderAll();
     window.scrollTo(0, 0);
   }
@@ -2719,12 +2723,16 @@
     }
     var html = '<table class="ct-table"><thead><tr>' +
       '<th class="ct-exp-col">明细</th><th>合同编号</th><th>类型</th><th>往来单位</th>' +
-      '<th>合同金额</th><th>发货状态</th><th>收付款</th><th>开票</th>' +
+      '<th>合同金额</th><th>发货状态</th><th>已付 / 未付</th><th>开票</th>' +
       '</tr></thead><tbody>';
     list.forEach(function (m, i) {
       var key = ctLabel(m.no);
       var open = !!ctOpen[key];
       var payPct = m.amount ? Math.min(100, m.paid / m.amount * 100) : 0;
+      /* 未付 = 合同金额 − 已付金额；仅用于本页展示，不写回任何数据 */
+      var unPaid = m.amount - m.paid;
+      /* 浮点误差归零，避免出现 -0.00 */
+      if (Math.abs(unPaid) < 0.005) unPaid = 0;
       var invPct = m.paid ? Math.min(100, m.invoiced / m.paid * 100) : 0;
       var shipPct = m.qty ? Math.min(100, m.out / m.qty * 100) : 0;
       var unOut = m.qty - m.out;
@@ -2740,9 +2748,11 @@
         '<td class="ct-ship"><div class="pcell ct-ship-in"><div class="prog"><i style="width:' + shipPct.toFixed(1) + '%"></i></div>' +
           '<span class="ct-ship-txt">' + qty(m.out) + ' / ' + qty(m.qty) + ' 吨' +
           (unOut > 0.0005 ? ' · <em>未出 ' + qty(unOut) + '</em>' : ' · <em class="ok">已发完</em>') + '</span></div></td>' +
-        '<td><div class="pcell pcell-money"><b>¥' + money(m.paid) + '</b>' +
-          '<div class="prog"><i style="width:' + payPct.toFixed(1) + '%"></i></div>' +
-          '<span>' + payPct.toFixed(0) + '%</span></div></td>' +
+        '<td class="ct-pay" title="已付/未付：' + money(m.paid) + ' / ' + money(unPaid) + '">' +
+          '<div class="ct-pay-in"><span class="ct-pay-lbl">已付/未付</span>' +
+          '<span class="ct-pay-amt"><b class="ct-paid">' + money(m.paid) + '</b>' +
+          '<i class="ct-slash">/</i>' +
+          '<b class="ct-unpaid' + (unPaid > 0.005 ? ' due' : ' ok') + '">' + money(unPaid) + '</b></span></div></td>' +
         '<td><div class="pcell pcell-money"><b>¥' + money(m.invoiced) + '</b>' +
           '<div class="prog"><i style="width:' + invPct.toFixed(1) + '%"></i></div>' +
           '<span>' + invPct.toFixed(0) + '%</span></div></td>' +
