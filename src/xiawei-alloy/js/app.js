@@ -526,6 +526,7 @@
     LOCAL_SESSION = user || { displayName: '本地用户' };
     state.user = LOCAL_SESSION;
     window.WB_CHANNEL = 'local';
+    setChannelPref('local');
     hideCloudLoading();
     $('loginScreen').style.display = 'none';
     $('appRoot').style.display = 'flex';
@@ -541,6 +542,7 @@
     CLOUD_READY = true;
     state.user = (session && session.user) || {};
     window.WB_CHANNEL = 'cloud';
+    setChannelPref('cloud');
     $('loginScreen').style.display = 'none';
     $('appRoot').style.display = 'flex';
     updateUserBadge();
@@ -554,6 +556,8 @@
   }
   function doLogout() {
     if (TRIAL) { exitTrialMode(); return; }
+    /* 退出后回到登录页自己选通道，避免下次启动被上次选择直接带进某个账套 */
+    setChannelPref('');
     if (cloudSession) {
       /* 云端会话退出时一并清掉本机账号 cookie，避免「刚退出又被本机通道自动带进应用」 */
       try { fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
@@ -3593,7 +3597,7 @@
       if (e.key === 'Escape') document.querySelectorAll('.mask.show').forEach(function (m) { closeModal(m.id); });
     });
     window.addEventListener('resize', function () {
-      if (state.page === 'dash') { drawTrendChart($('chartTrend'), state.data.records); drawStatusChart($('chartStatus'), state.data.records); drawPartyChart($('chartParty'), state.data.records); }
+      if (state.page === 'dash' && state.data && state.data.records) { drawTrendChart($('chartTrend'), state.data.records); drawStatusChart($('chartStatus'), state.data.records); drawPartyChart($('chartParty'), state.data.records); }
     });
   }
 
@@ -3664,7 +3668,7 @@
       var wbHint = $('loginWbHint');
       if (wbHint) {
         wbHint.textContent = LOGIN_ENV.canOAuth
-          ? '将跳转到 WorkBuddy 授权页，授权后自动回到本平台。'
+          ? '将跳转到 WorkBuddy 授权页，进入云端账套（与本机 xiawei 账套互相独立）。'
           : LOGIN_ENV.reason + '请用「账号登录」，或打开 ' + target + ' 登录。';
       }
     }
@@ -3687,12 +3691,30 @@
 
   /* 启动鉴权：云服务已配置时先找云端会话（同一账号跨设备同一账套），
      没有云端会话再回落到本机账号；都不可用时停在登录页。 */
+  /* 通道优先级：OAuth 回跳 > 用户上次选的云端通道 > 本机会话（xiawei 账号）> 登录页。
+     本机会话在时绝不自动跳云端：xiawei 是本平台业务账套的入口，不能被浏览器里的
+     WorkBuddy 会话顶掉；云端账套只在登录页点「WorkBuddy」时才进入。 */
   function startupAuth() {
     cloud = initCloud();
     /* 云端通道只在发布域名可用：数据面按 Origin 精确校验，本地/内网直连会 401，
        因此本地调试一律走本机账套，避免每次启动都发一轮注定失败的云端请求。 */
     if (!cloud || !LOGIN_ENV.canOAuth) return checkLocalSession();
-    return startCloudLogin();
+    var url = new URL(location.href);
+    var isCb = url.searchParams.has('code') || url.searchParams.has('error') ||
+      (url.searchParams.has('state') && url.searchParams.get('provider') === 'workbuddy');
+    if (isCb) return startCloudLogin();
+    if (channelPref() === 'cloud') return startCloudLogin();
+    return checkLocalSession();
+  }
+
+  function channelPref() {
+    try { return localStorage.getItem('xw_channel') || ''; } catch (e) { return ''; }
+  }
+  function setChannelPref(v) {
+    try {
+      if (v) localStorage.setItem('xw_channel', v);
+      else localStorage.removeItem('xw_channel');
+    } catch (e) {}
   }
 
   function showLoginScreen() {
@@ -3702,14 +3724,18 @@
   }
 
   /* 本机账号通道：已登录直接进本机账套，未登录停在登录页 */
-  function checkLocalSession() {
+  /* silent=true 时只探测会话、不弹登录页，由调用方决定下一步 */
+  function checkLocalSession(silent) {
     return fetch('/api/session', { credentials: 'same-origin' })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (s) {
-        if (s && s.loggedIn && s.user) return enterLocalSession(s.user);
-        showLoginScreen();
+        if (s && s.loggedIn && s.user) {
+          return Promise.resolve(enterLocalSession(s.user)).then(function () { return true; });
+        }
+        if (!silent) showLoginScreen();
+        return false;
       })
-      .catch(function () { showLoginScreen(); });
+      .catch(function () { if (!silent) showLoginScreen(); return false; });
   }
 
   function startCloudLogin() {
@@ -3725,7 +3751,8 @@
       cloud.auth.getSession().then(function (r) {
         var session = (r && r.data) || null;
         if (!session) {
-          /* 没有云端会话：回落到本机账号，两者都没有则停在登录页 */
+          /* 云端会话失效：清掉通道记忆并回落到本机账号（都没有则停在登录页） */
+          setChannelPref('');
           hideCloudLoading();
           return checkLocalSession();
         }
