@@ -707,10 +707,6 @@
     $('pageSub').textContent = PAGE_META[page][1];
     updateBreadcrumb(page);
     $('sidebar').classList.remove('open');
-    /* 合同履约页隐藏右上角「＋ 新增记录」：该按钮是全局单据入口（采购/销售），
-       在合同页点击只会弹出采购单，与本页业务无关；仅本页隐藏，其他页与功能不变。 */
-    var qa = $('btnQuickAdd');
-    if (qa) qa.style.display = (page === 'contract') ? 'none' : '';
     renderAll();
     window.scrollTo(0, 0);
   }
@@ -887,7 +883,7 @@
       months[m].paid += num(r.paid);
     });
     var keys = Object.keys(months).sort();
-    if (!keys.length) keys = [today().slice(0, 7)];
+    if (!keys.length) { keys = [today().slice(0, 7)]; months[keys[0]] = { sale: 0, buy: 0, paid: 0 }; }
     var pad = { l: 55, r: 12, t: 16, b: 28 };
     var cw = w - pad.l - pad.r, ch = h - pad.t - pad.b;
     var max = 1;

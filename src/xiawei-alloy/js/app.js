@@ -865,7 +865,7 @@
       months[m].paid += num(r.paid);
     });
     var keys = Object.keys(months).sort();
-    if (!keys.length) keys = [today().slice(0, 7)];
+    if (!keys.length) { keys = [today().slice(0, 7)]; months[keys[0]] = { sale: 0, buy: 0, paid: 0 }; }
     var pad = { l: 55, r: 12, t: 16, b: 28 };
     var cw = w - pad.l - pad.r, ch = h - pad.t - pad.b;
     var max = 1;
