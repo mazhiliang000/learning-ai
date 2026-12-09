@@ -476,7 +476,7 @@ td .tag{vertical-align:middle}
 /* ---------- 表单：只读与提示统一 ---------- */
 .form .field input[readonly]{background:#f2f4f2;color:#7c8b82;cursor:default}
 .form .calc-tip{color:var(--green-800)}
-/* 自动计算字段（结算重量 / 结算金额 / 可开票余额）：只读但需一眼可辨 */
+/* 自动计算字段（结算重量 / 结算金额 / 已开金额 / 未开金额）：只读但需一眼可辨 */
 .form .field input.calc-auto{background:#f1f7f3;color:#14563a;font-weight:600;border-color:#d5e5da;cursor:default}
 .form .field input.calc-auto:focus{outline:none;box-shadow:none}
 

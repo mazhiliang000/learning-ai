@@ -2745,8 +2745,7 @@
           '<span class="ct-ship-txt">' + qty(m.out) + ' / ' + qty(m.qty) + ' 吨' +
           (unOut > 0.0005 ? ' · <em>未出 ' + qty(unOut) + '</em>' : ' · <em class="ok">已发完</em>') + '</span></div></td>' +
         '<td class="ct-pay" title="已付/未付：' + money(m.paid) + ' / ' + money(unPaid) + '">' +
-          '<div class="ct-pay-in"><span class="ct-pay-lbl">已付/未付</span>' +
-          '<span class="ct-pay-amt"><b class="ct-paid">' + money(m.paid) + '</b>' +
+          '<div class="ct-pay-in"><span class="ct-pay-amt"><b class="ct-paid">' + money(m.paid) + '</b>' +
           '<i class="ct-slash">/</i>' +
           '<b class="ct-unpaid' + (unPaid > 0.005 ? ' due' : ' ok') + '">' + money(unPaid) + '</b></span></div></td>' +
         '<td><div class="pcell pcell-money"><b>¥' + money(m.invoiced) + '</b>' +
@@ -3142,7 +3141,7 @@
   }
 
   /* ---------------- 发票 ---------------- */
-  /* 发票登记沿用原口径：仍以单据为核销对象（可开票余额按单据计算）；
+  /* 发票登记沿用原口径：仍以单据为核销对象（未开金额按单据计算）；
      新增「选择合同」入口，选定后自动带出该合同的产品名称、规格、单价、结算金额，
      并自动匹配该合同对应的单据，减少手工回查。 */
   var invoiceSyncLock = false;
@@ -3175,7 +3174,7 @@
       spec: r.spec || '',
       gran: r.gran || '',
       price: r.price === undefined || r.price === null || r.price === '' ? '' : num(r.price),
-      settle: invoiceRound(recAmount(r))
+      settle: invoiceRound(recAmount(r)).toFixed(2)
     };
   }
 
@@ -3278,9 +3277,12 @@
 
   function onInvoiceRecordChange() {
     calcInvoiceForm();
+    /* 切换单据时，开票金额重置为该单据的未开金额（按实际吨位结算），避免沿用上一张单据的数值 */
+    var remain = num($('ivf-remain').value);
+    $('ivf-amount').value = remain > 0 ? invoiceRound(remain) : 0;
   }
 
-  /* 选择合同：带出产品信息 → 自动匹配单据 → 默认开票金额取可开票余额 */
+  /* 选择合同：带出产品信息 → 自动匹配单据 → 默认开票金额取未开金额 */
   function onInvoiceContractChange() {
     var cid = $('ivf-contract') ? $('ivf-contract').value : '';
     var c = cid ? (state.data.contracts || []).find(function (x) { return x.id === cid; }) : null;
@@ -3313,6 +3315,9 @@
     var r = state.data.records.find(function (x) { return x.id === id; });
     if (!r) {
       $('ivf-remain').value = '';
+      if ($('ivf-qty')) $('ivf-qty').value = '';
+      if ($('ivf-actual')) $('ivf-actual').value = '';
+      if ($('ivf-invoiced')) $('ivf-invoiced').value = '';
       if (!opts.keepProduct && !invoiceSyncLock) {
         if ($('ivf-contract')) $('ivf-contract').value = '';
         setInvoiceProduct(null);
@@ -3321,6 +3326,11 @@
     }
     $('ivf-direction').value = r.type === '销售' ? 'out' : 'in';
     var remain = recAmount(r) - num(r.invoiced);
+    /* 合同吨位 / 实际吨位 / 已开金额 / 未开金额：全部按所选单据取值，只用于本表单展示与核算 */
+    if ($('ivf-qty')) $('ivf-qty').value = qty(num(r.qty));
+    if ($('ivf-actual')) $('ivf-actual').value = qty(recQty(r));
+    if ($('ivf-invoiced')) $('ivf-invoiced').value = num(r.invoiced).toFixed(2);
+    if ($('ivf-settle')) $('ivf-settle').value = recAmount(r).toFixed(2);
     $('ivf-remain').value = remain.toFixed(2);
     if (opts.keepProduct) return;
     /* 单据 → 合同反向同步：单据有合同档案时自动选中并带出合同产品信息 */
@@ -3346,6 +3356,7 @@
       gran: $('ivf-gran') ? $('ivf-gran').value : (r.gran || ''),
       price: num($('ivf-price') ? $('ivf-price').value : r.price),
       settleAmount: $('ivf-settle') ? num($('ivf-settle').value) : recAmount(r),
+      contractQty: num(r.qty), actualQty: recQty(r),
       direction: $('ivf-direction').value, status: $('ivf-status').value,
       no: no, date: $('ivf-date').value || today(), amount: amount, tax: num($('ivf-tax').value),
       note: $('ivf-note').value.trim()

@@ -125,7 +125,7 @@
       fields: [
         { id: 'ivf-contract', label: '选择合同（自动带出产品信息）', type: 'select', span: 'full',
           options: [{ value: '', label: '— 不按合同带出 —' }], on: { onchange: 'onInvoiceContractChange()' },
-          hint: '选定合同后自动匹配对应单据，并带出产品名称、规格、单价与结算金额' },
+          hint: '选定合同后自动匹配对应单据，并带出产品名称、规格、单价、合同吨位与实际吨位，结算金额按实际吨位 × 单价计算' },
         { id: 'ivf-record', label: '选择单据', type: 'select', required: true, span: 'full',
           options: [], on: { onchange: 'onInvoiceRecordChange()' },
           tipId: 'ivf-record-tip', hint: '选定合同后自动匹配对应单据；无匹配时可手动选择' },
@@ -134,7 +134,10 @@
         { id: 'ivf-spec', label: '规格', type: 'readonly' },
         { id: 'ivf-gran', label: '粒度', type: 'readonly' },
         { id: 'ivf-price', label: '单价（元/吨）', type: 'readonly' },
-        { id: 'ivf-settle', label: '结算金额（元）', type: 'readonly' },
+        { id: 'ivf-qty', label: '合同吨位（吨）', type: 'readonly', hint: '取自所选单据的合同吨位' },
+        { id: 'ivf-actual', label: '实际吨位（吨）', type: 'readonly', hint: '结算与开票以实际吨位为准' },
+        { id: 'ivf-settle', label: '结算金额（元）', type: 'readonly', span: 'full',
+          hint: '结算金额 = 实际吨位 × 单价（自动计算）' },
         { id: 'ivf-direction', label: '发票方向', type: 'select',
           options: [{ value: 'out', label: '销项（开给客户）' }, { value: 'in', label: '进项（供应商开给）' }] },
         { id: 'ivf-status', label: '发票状态', type: 'select', options: ['已开票', '待开票', '已收票'] },
@@ -143,7 +146,10 @@
         { id: 'ivf-amount', label: '开票金额（元）', type: 'number', step: '0.01', value: '0', required: true,
           on: { oninput: 'calcInvoiceForm()' } },
         { id: 'ivf-tax', label: '税率（%）', type: 'number', step: '0.01', value: '13' },
-        { id: 'ivf-remain', label: '可开票余额（自动）', type: 'readonly' },
+        { id: 'ivf-invoiced', label: '已开金额（自动）', type: 'readonly',
+          hint: '该单据此前累计已开票金额（不含本次）' },
+        { id: 'ivf-remain', label: '未开金额（自动）', type: 'readonly',
+          hint: '未开金额 = 结算金额 − 已开金额' },
         { id: 'ivf-note', label: '备注', type: 'textarea', span: 'full', rows: 2 }
       ]
     }

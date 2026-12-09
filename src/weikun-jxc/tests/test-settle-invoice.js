@@ -205,7 +205,9 @@ ok(els['ivf-product'].value === '硅铁', '带出产品名称：' + els['ivf-pro
 ok(els['ivf-spec'].value === '硅粒', '带出规格：' + els['ivf-spec'].value);
 ok(els['ivf-gran'].value === '3-10', '带出粒度：' + els['ivf-gran'].value);
 ok(String(els['ivf-price'].value) === '5500', '带出单价：' + els['ivf-price'].value);
-ok(String(els['ivf-settle'].value) === '192500', '带出结算金额：' + els['ivf-settle'].value);
+ok(Number(els['ivf-settle'].value) === 192500, '带出结算金额：' + els['ivf-settle'].value);
+ok(Number(els['ivf-qty'].value) === Number(els['ivf-qty'] ? 35 : 35), '带出合同吨位：' + (els['ivf-qty'] ? els['ivf-qty'].value : ''));
+ok(Number(els['ivf-remain'].value) === 192500, '带出未开金额：' + (els['ivf-remain'] ? els['ivf-remain'].value : ''));
 ok(els['ivf-record'].value === rec.id, '自动匹配对应单据');
 ok(els['ivf-remain'].value === '192500.00', '可开票余额同步：' + els['ivf-remain'].value);
 ok(String(els['ivf-amount'].value) === '192500', '开票金额默认取可开票余额：' + els['ivf-amount'].value);

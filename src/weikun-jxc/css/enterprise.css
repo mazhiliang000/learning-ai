@@ -886,10 +886,9 @@ tr.ct-sub[hidden]{display:none}
 #page-contract .ct-ship-txt{font-size:12px;line-height:1.4}
 
 /* 15.4 已付 / 未付：金额形式，未付 = 合同金额 − 已付金额 */
-#page-contract .ct-pay{width:200px;white-space:nowrap;font-variant-numeric:tabular-nums}
-/* 标签左、金额右，各行左边界一致，不再随金额位数左右跳动 */
-#page-contract .ct-pay-in{display:flex;align-items:center;justify-content:space-between;gap:6px}
-#page-contract .ct-pay-lbl{font-size:11.5px;color:#3a4b42;flex:0 0 auto;letter-spacing:0}
+#page-contract .ct-pay{width:168px;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* 列头已写明「已付 / 未付」，行内不再重复标签，只留金额并右对齐，省出约 50px 宽度 */
+#page-contract .ct-pay-in{display:flex;align-items:center;justify-content:flex-end;gap:3px}
 #page-contract .ct-pay-amt{display:inline-flex;align-items:baseline;gap:3px}
 #page-contract .ct-pay-amt b{font-size:12.5px;font-weight:600;color:var(--wk-900)}
 #page-contract .ct-slash{font-style:normal;color:#a9b8b0;margin:0 1px;font-size:11px}
