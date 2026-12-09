@@ -23,8 +23,8 @@ ok(/\.tbl-wrap td\.left,\.tbl-record-list td\.left,\.tbl-sticky-ops td\.left,\.t
 ok(/\.field label\{text-align:center/.test(css) && /\.kv-grid \.k\{text-align:center/.test(css) && /\.kv-grid \.v\{font-size:var\(--wk-fs-body\)/.test(css), '表单标签居中、键值网格取值左对齐');
 const cssNoComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
 ok(!/\.nc-paper[^{]*\{[^}]*--wk-fs/.test(cssNoComments), '未在合同纸张上覆盖新版字号变量');
-ok(html.includes('css/enterprise.css?v=20261209b') && html.includes('js/app.js?v=20261209b'), '前端资源版本为 20261209b');
-ok(/const SERVER_VERSION = '20261209b';/.test(srv), '服务端版本为 20261209b');
+ok(/css\/enterprise\.css\?v=20261209[bc]/.test(html) && /js\/app\.js\?v=20261209[bc]/.test(html), '前端资源版本为 20261209b/c');
+ok(/const SERVER_VERSION = '20261209c';/.test(srv), '服务端版本为 20261209c');
 
 console.log('RESULT pass=' + pass + ' fail=' + fail);
 process.exit(fail ? 1 : 0);

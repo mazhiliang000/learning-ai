@@ -17,7 +17,7 @@ const docParse = require('./doc-parse');
 
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
-const SERVER_VERSION = '20261209b';
+const SERVER_VERSION = '20261209c';
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
@@ -330,6 +330,19 @@ function serveStatic(res, pathname) {
   if (rel === '/' || rel === '') rel = '/index.html';
   const full = path.normalize(path.join(ROOT, rel));
   if (full.indexOf(ROOT) !== 0) { res.writeHead(403); res.end('Forbidden'); return; }
+  // 安全：账号、业务数据、备份、运行环境与工具脚本不得通过静态路径匿名读取。
+  // 这些数据只能通过带会话鉴权的 /api/* 接口访问。
+  const lower = rel.toLowerCase();
+  const blockedPrefixes = ['/data/', '/config/', '/db/', '/ocr/', '/tools/', '/tests/', '/scripts/'];
+  // cloud-config.js / cloud-sdk.js 是前端公开标识与 SDK，不含权限，允许静态读取。
+  const blockedFiles = ['/users.json', '/package.json', '/package-lock.json', '/.npmrc', '/.env'];
+  if (blockedPrefixes.some(function (p) { return lower.indexOf(p) === 0; }) ||
+      blockedFiles.some(function (p) { return lower === p; }) ||
+      lower.indexOf('/.git') === 0 || lower.indexOf('/.workbuddy') === 0) {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('403 Forbidden');
+    return;
+  }
   fs.readFile(full, function (err, data) {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('404 Not Found'); return; }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(full).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
