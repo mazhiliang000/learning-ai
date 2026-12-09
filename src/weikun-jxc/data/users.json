@@ -4,8 +4,8 @@
       "id": "u-69fb844e3e4cebe0",
       "username": "admin",
       "displayName": "管理员",
-      "salt": "1d89cb402744abafc381466d7bba0503",
-      "passwordHash": "9c439eb8cde38d70609df92a10f59f503080e4dc0eef9dacdd34f42a44e184dc8e0e31ff9267feef795dfd86012ff7d32386d048a54a64489660f21c02eebb5b",
+      "salt": "5eb7b4ae26539f565fdbe9e454e60072",
+      "passwordHash": "6db2f2d9d4db81b6795c45908dccf5e735919cfda0b585aa4d4097c76eb90bcfa98e29592fe9249b0fbaa887da5da2ce49a31ef65b3c40e6e6b1e98a8df97599",
       "localOnly": false,
       "createdAt": "2026-12-03T03:23:58.079Z"
     }
