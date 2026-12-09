@@ -598,3 +598,58 @@ button,input,select,textarea{font-family:inherit}
 .nav button .lbl{text-align:left}
 .modal-head h3{font-size:var(--wk-fs-section);line-height:var(--wk-lh-tight);font-weight:600;text-align:left}
 .tag,.mini-btn{font-size:var(--wk-fs-caption);line-height:var(--wk-lh-tight)}
+
+/* ============================================================
+   12. 20261209c 合同履约窗口合并与间距优化
+   汇总表与项目明细并入同一窗口，明细保持在原汇总表下方位置；
+   前 3 列继续固定，行距/列距按 14-15px 字号重新排布。
+   ============================================================ */
+.contract-merge-wrap{
+  border:1px solid var(--wk-line);
+  border-radius:var(--wk-radius);
+  background:var(--card);
+  box-shadow:var(--wk-shadow);
+  overflow:hidden;
+}
+.contract-merge-wrap>.tbl-wrap{
+  border:0;border-radius:0;box-shadow:none;background:transparent;margin:0;
+}
+.contract-summary-wrap{max-height:304px;border-bottom:1px solid var(--wk-line-2)}
+.contract-merge-wrap .detail-section-title{
+  margin:0;padding:12px 18px 10px;
+  background:#f7faf8;border-bottom:1px solid var(--wk-line-2);
+  font-size:var(--wk-fs-section);line-height:var(--wk-lh-tight);
+}
+.contract-merge-wrap .detail-section-title .detail-hint{font-size:var(--wk-fs-note);line-height:var(--wk-lh-ui)}
+.contract-detail-wrap{max-height:300px}
+
+.contract-summary-wrap table{min-width:1240px}
+.contract-merge-wrap .tbl-wrap th{
+  padding:12px 12px;font-size:var(--wk-fs-table);line-height:var(--wk-lh-ui);
+  text-align:center;white-space:nowrap;
+}
+.contract-merge-wrap .tbl-wrap td{
+  padding:12px 12px;font-size:var(--wk-fs-table);line-height:var(--wk-lh-ui);
+  text-align:center;vertical-align:middle;
+}
+.contract-merge-wrap .tbl-wrap .prog{margin-bottom:4px}
+
+.contract-merge-wrap .tbl-contract-detail{
+  --cd-w1:124px;--cd-w2:236px;--cd-w3:236px;--cd-w4:288px;
+  --cd-w5:124px;--cd-w6:124px;--cd-w7:124px;--cd-w8:124px;
+  --cd-w9:124px;--cd-w10:150px;
+  min-width:1654px;width:100%;
+}
+.contract-merge-wrap .tbl-contract-detail col:nth-child(1){width:var(--cd-w1)}
+.contract-merge-wrap .tbl-contract-detail col:nth-child(2){width:var(--cd-w2)}
+.contract-merge-wrap .tbl-contract-detail col:nth-child(3){width:var(--cd-w3)}
+.contract-merge-wrap .tbl-contract-detail col:nth-child(4){width:var(--cd-w4)}
+.contract-merge-wrap .tbl-contract-detail col:nth-child(5){width:var(--cd-w5)}
+.contract-merge-wrap .tbl-contract-detail col:nth-child(6){width:var(--cd-w6)}
+.contract-merge-wrap .tbl-contract-detail col:nth-child(7){width:var(--cd-w7)}
+.contract-merge-wrap .tbl-contract-detail col:nth-child(8){width:var(--cd-w8)}
+.contract-merge-wrap .tbl-contract-detail col:nth-child(9){width:var(--cd-w9)}
+.contract-merge-wrap .tbl-contract-detail col:nth-child(10){width:var(--cd-w10)}
+.contract-merge-wrap .tbl-contract-detail td.ck-ell{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:16px;
+}

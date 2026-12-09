@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" href="assets/brand/logo-tile.png">
 <link rel="apple-touch-icon" href="assets/brand/logo-tile.png">
 <link rel="stylesheet" href="css/style.css?v=20261206e">
-<link rel="stylesheet" href="css/enterprise.css?v=20261209b">
+<link rel="stylesheet" href="css/enterprise.css?v=20261209c">
 <script src="./cloud-sdk.js?v=20261129cloud"></script>
 <script src="./cloud-config.js?v=20261130c"></script>
 </head>
@@ -344,13 +344,15 @@
         <select id="ct-type" onchange="renderContracts()"><option value="">全部类型</option><option value="销售">销售合同</option><option value="采购">采购合同</option></select>
         <span class="spacer"></span><span class="count-info" id="contractCount"></span>
       </div>
-      <div class="tbl-wrap" id="tbl-contract"></div>
-      <div class="detail-section-title">
-        <span>项目明细</span>
-        <span class="count-info" id="contractDetailCount">共 0 条明细</span>
-        <span class="detail-hint">前 3 列固定，横向滑动查看其余字段；字段口径与采购/销售明细一致。</span>
+      <div class="contract-merge-wrap" id="contractMergeWrap">
+        <div class="tbl-wrap contract-summary-wrap" id="tbl-contract"></div>
+        <div class="detail-section-title">
+          <span>项目明细</span>
+          <span class="count-info" id="contractDetailCount">共 0 条明细</span>
+          <span class="detail-hint">前 3 列固定，横向滑动查看其余字段；字段口径与采购/销售明细一致。</span>
+        </div>
+        <div class="tbl-wrap contract-detail-wrap" id="tbl-contract-detail"></div>
       </div>
-      <div class="tbl-wrap contract-detail-wrap" id="tbl-contract-detail"></div>
     </section>
 
     <!-- ---------- 发票记录 ---------- -->
@@ -629,6 +631,6 @@
 <script src="js/contract-kit/forms.js?v=20261206e"></script>
 <script src="js/contract-kit/export.js?v=20261206e"></script>
 <script src="js/contract-kit/link.js?v=20261130c"></script>
-<script src="js/app.js?v=20261209b"></script>
+<script src="js/app.js?v=20261209c"></script>
 </body>
 </html>
