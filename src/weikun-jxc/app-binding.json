@@ -1,0 +1,22 @@
+{
+  "appId": "wbapp_XhbO1rcrgp20rzF7zoYdzW",
+  "appName": "纬坤进销",
+  "domain": "https://weikun-jxc.app.workbuddy.host",
+  "shareUrl": "https://weikun-jxc.app.workbuddy.host/?sharecode=5OO5PYRBLR",
+  "cloudService": {
+    "enabled": true,
+    "resourceId": "wbcs_ieHF8rlsMfIGT58SneqZop",
+    "endpoint": "https://weikun-jxc.app.workbuddy.host"
+  },
+  "sourceDir": "D:\\WorkBuddy资料库\\02-硅粒购销中枢\\src\\weikun-jxc",
+  "deployDir": "C:\\Users\\Administrator\\CodeBuddy\\20261128164518\\纬坤寰宸进销平台_合并版",
+  "retiredApp": {
+    "appId": "wbapp_LjkXJ2QSkbwV8ojm0zyq3A",
+    "appName": "纬坤寰宸进销平台",
+    "domain": "https://weikun-jxc-19672.app.workbuddy.host",
+    "cloudService": false,
+    "reason": "无云服务，仅本地账号；由 2026-12-09 14:19 误绑定产生，保留在线但不再作为正式入口"
+  },
+  "rule": "唯一事实来源为 sourceDir；发布前必须用 tools/sync-runtime.js 镜像到 deployDir，再从 deployDir 发布，以确保落到有云服务的原应用",
+  "updatedAt": "2026-12-09T15:30:00+08:00"
+}
