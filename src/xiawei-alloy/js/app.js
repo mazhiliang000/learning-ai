@@ -290,11 +290,15 @@
         return state.data;
       })
       .catch(function (e) {
+        /* 云端读取失败时绝不能把空账套当成本地数据继续用：
+           否则用户一次保存就会覆盖云端账套。这里退出到登录页，要求重新登录后再读。 */
         hideCloudLoading();
-        $('saveStatus').textContent = '✗ 云端读取失败';
-        toast('云端数据读取失败：' + ((e && e.message) || '未知错误'), true);
-        state.data = initialData();
-        return state.data;
+        cloudSession = null; CLOUD_READY = false; cloudRowId = null;
+        state.data = null;
+        setLoginErr('云端账套读取失败，请重新登录后重试');
+        showLoginScreen();
+        if (window.console && console.error) console.error('[云端账套读取失败]', e);
+        return Promise.reject(e);
       });
   }
 
@@ -319,8 +323,8 @@
       return api('/api/data', { method: 'POST', body: JSON.stringify(localPayload) }).then(function (res) {
         var st = $('saveStatus');
         if (res && res.ok) {
-          if (st) st.textContent = '✓ 已保存 ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
-          if (!silent) toast('已保存');
+          if (st) st.textContent = '✓ 本机已保存 ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+          if (!silent) toast('已保存到本机账套');
           return true;
         }
         if (st) st.textContent = '✗ 保存失败';
@@ -337,10 +341,12 @@
     }
     var payload = normalize(state.data);
     payload.savedAt = new Date().toISOString();
+    var ownerName = (state.user && (state.user.name || state.user.displayName || state.user.email || state.user.phone)) || null;
     var req = cloud.database.from(CLOUD_TABLE);
+    var row = { payload: payload, updated_at: new Date().toISOString(), owner_name: ownerName };
     var op = cloudRowId
-      ? req.update({ payload: payload, updated_at: new Date().toISOString() }).eq('id', cloudRowId).select()
-      : req.insert({ payload: payload, updated_at: new Date().toISOString() }).select();
+      ? req.update(row).eq('id', cloudRowId).select()
+      : req.insert(row).select();
     return op.then(function (res) {
       if (res.error) throw res.error;
       var rows = res.data || [];
@@ -519,6 +525,7 @@
   function enterLocalSession(user) {
     LOCAL_SESSION = user || { displayName: '本地用户' };
     state.user = LOCAL_SESSION;
+    window.WB_CHANNEL = 'local';
     hideCloudLoading();
     $('loginScreen').style.display = 'none';
     $('appRoot').style.display = 'flex';
@@ -533,6 +540,7 @@
     cloudSession = session;
     CLOUD_READY = true;
     state.user = (session && session.user) || {};
+    window.WB_CHANNEL = 'cloud';
     $('loginScreen').style.display = 'none';
     $('appRoot').style.display = 'flex';
     updateUserBadge();
@@ -540,18 +548,27 @@
       hideCloudLoading();
       navigate(state.page || 'dash');
       toast('登录成功，云端数据已就绪');
+    }).catch(function () {
+      /* 读取失败已在 loadData 内回到登录页并提示，这里只吞掉拒绝，避免未处理异常 */
     });
   }
   function doLogout() {
     if (TRIAL) { exitTrialMode(); return; }
+    if (cloudSession) {
+      /* 云端会话退出时一并清掉本机账号 cookie，避免「刚退出又被本机通道自动带进应用」 */
+      try { fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
+      LOCAL_SESSION = null;
+      if (cloud && cloud.auth && cloud.auth.signOut) cloud.auth.signOut().catch(function () {});
+      cloudSession = null; CLOUD_READY = false; cloudRowId = null;
+      location.reload();
+      return;
+    }
     if (isLocalMode()) {
       try { fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
       LOCAL_SESSION = null;
       location.reload();
       return;
     }
-    if (cloud && cloud.auth && cloud.auth.signOut) cloud.auth.signOut().catch(function () {});
-    cloudSession = null; CLOUD_READY = false; cloudRowId = null;
     location.reload();
   }
 
@@ -3379,7 +3396,12 @@
   /* ---------------- 数据管理 ---------------- */
   function renderDataPage() {
     var d = state.data;
-    $('dataInfo').textContent = '当前数据：' + d.clients.length + ' 家客户 / ' + d.records.length + ' 笔单据 / ' + d.products.length + ' 种商品 / ' + d.invoices.length + ' 张发票 / ' + (d.contracts || []).length + ' 份合同与磅单。原始数据快照保存时间：' + (d.savedAt || '—');
+    var channel = isLocalMode() ? '本机账套（data/appdata.json）'
+      : (cloudSession ? '云端账套（WorkBuddy 云数据库，跨设备同步）' : '试用/本机浏览器');
+    $('dataInfo').textContent = '当前数据：' + d.clients.length + ' 家客户 / ' + d.records.length + ' 笔单据 / ' + d.products.length + ' 种商品 / ' + d.invoices.length + ' 张发票 / ' + (d.contracts || []).length + ' 份合同与磅单。存储通道：' + channel + '。原始数据快照保存时间：' + (d.savedAt || '—');
+    /* 修改密码只对「本机账号」有效；云账号的密码由 WorkBuddy 统一管理 */
+    var pwdBtn = $('btnChangePwd');
+    if (pwdBtn) pwdBtn.style.display = isLocalMode() ? '' : 'none';
   }
   /* ---------------- 合同生成（基于铁合金 SF 模板） ---------------- */
   function contractNoByDate(dateStr) {
@@ -3660,27 +3682,38 @@
       return;
     }
 
-    return checkLocalSession();
+    return startupAuth();
   }
 
-  /* 先看本地账号是否已登录：已登录直接进账套；未登录再走云端/登录页 */
+  /* 启动鉴权：云服务已配置时先找云端会话（同一账号跨设备同一账套），
+     没有云端会话再回落到本机账号；都不可用时停在登录页。 */
+  function startupAuth() {
+    cloud = initCloud();
+    /* 云端通道只在发布域名可用：数据面按 Origin 精确校验，本地/内网直连会 401，
+       因此本地调试一律走本机账套，避免每次启动都发一轮注定失败的云端请求。 */
+    if (!cloud || !LOGIN_ENV.canOAuth) return checkLocalSession();
+    return startCloudLogin();
+  }
+
+  function showLoginScreen() {
+    hideCloudLoading();
+    $('loginScreen').style.display = 'flex';
+    $('appRoot').style.display = 'none';
+  }
+
+  /* 本机账号通道：已登录直接进本机账套，未登录停在登录页 */
   function checkLocalSession() {
     return fetch('/api/session', { credentials: 'same-origin' })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (s) {
         if (s && s.loggedIn && s.user) return enterLocalSession(s.user);
-        return startCloudLogin();
+        showLoginScreen();
       })
-      .catch(function () { return startCloudLogin(); });
+      .catch(function () { showLoginScreen(); });
   }
 
   function startCloudLogin() {
-    cloud = initCloud();
-    if (!cloud) {
-      $('loginScreen').style.display = 'flex';
-      $('appRoot').style.display = 'none';
-      return;
-    }
+    if (!cloud) return checkLocalSession();
 
     showCloudLoading('正在检查登录状态…');
     // 先处理 WorkBuddy OAuth 回调
@@ -3692,16 +3725,14 @@
       cloud.auth.getSession().then(function (r) {
         var session = (r && r.data) || null;
         if (!session) {
+          /* 没有云端会话：回落到本机账号，两者都没有则停在登录页 */
           hideCloudLoading();
-          $('loginScreen').style.display = 'flex';
-          $('appRoot').style.display = 'none';
-          return;
+          return checkLocalSession();
         }
         return enterApp(session);
       }).catch(function () {
         hideCloudLoading();
-        $('loginScreen').style.display = 'flex';
-        $('appRoot').style.display = 'none';
+        return checkLocalSession();
       });
     }
 

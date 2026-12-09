@@ -9,10 +9,10 @@
 <!-- 品牌图标：使用企业 logo，避免浏览器默认请求 /favicon.ico 产生 404 -->
 <link rel="icon" type="image/png" href="assets/brand/logo-tile.png">
 <link rel="apple-touch-icon" href="assets/brand/logo-tile.png">
-<link rel="stylesheet" href="css/style.css?v=20261209l">
-<link rel="stylesheet" href="css/enterprise.css?v=20261209l">
+<link rel="stylesheet" href="css/style.css?v=20261209m">
+<link rel="stylesheet" href="css/enterprise.css?v=20261209m">
 <script src="./cloud-sdk.js?v=20261129cloud"></script>
-<script src="./cloud-config.js?v=20261209l"></script>
+<script src="./cloud-config.js?v=20261209m"></script>
 </head>
 <body>
 <!-- ============ 登录界面 ============ -->
@@ -85,8 +85,8 @@
       <a class="login-alt-link" id="loginPublishedLink" href="#" target="_blank" rel="noopener">打开正式发布地址登录 →</a>
     </div>
     <div class="login-hint">
-      <div class="login-hint-title">独立数据空间</div>
-      <div class="login-hint-note">本平台使用独立的本地账号体系，业务数据仅保存在本应用目录，与其他平台互不共享。请使用账号 xiawei / xiawei123 登录。</div>
+      <div class="login-hint-title">账套与登录方式</div>
+      <div class="login-hint-note"><b>使用 WorkBuddy 登录</b>：账套存在云端，换设备用同一账号登录即可继续（仅已发布网址可用）。<br><b>账号 xiawei / xiawei123</b>：本机账套，数据保存在本应用目录，离线也能用。<br>两种账套分开保存、互不覆盖，请在同一个通道内持续记账。</div>
     </div>
   </div>
   </div>
@@ -380,10 +380,10 @@
     <section class="page" id="page-data">
       <div class="card" style="max-width:860px">
         <h3>数据管理 <small>服务器存储 · 账号隔离 · 导入导出 · 原始数据保留</small></h3>
-        <div class="note"><b>数据存储：</b>本平台为空白初始账套，客户、产品、单据、合同与发票均为空。数据保存在本应用独立目录，仅 xiawei 账号可访问，与其他平台互不共享。每次改动自动保存到服务器。</div>
-        <div class="note" style="border-left-color:var(--blue)"><b>修改密码：</b>可在下方修改当前账号密码，修改后下次登录需使用新密码。测试号请勿用于正式业务。</div>
+        <div class="note"><b>数据存储：</b>本平台为空白初始账套，客户、产品、单据、合同与发票均为空。用 <b>WorkBuddy 登录</b>时账套存在云端（仅本人账号可见、跨设备同步）；用 <b>xiawei 账号登录</b>时账套保存在本应用独立目录、仅该账号可访问。每次改动自动保存到当前通道，互不覆盖。</div>
+        <div class="note" style="border-left-color:var(--blue)"><b>修改密码：</b>仅「本机账号」需要在此修改，修改后下次登录需使用新密码。WorkBuddy 账号的密码由 WorkBuddy 统一管理，不在此处修改。</div>
         <div class="actions" style="gap:12px;margin-bottom:10px">
-          <button class="btn" onclick="openPasswordForm()">修改登录密码</button>
+          <button class="btn" id="btnChangePwd" onclick="openPasswordForm()">修改登录密码</button>
         </div>
         <div class="actions" style="gap:12px">
           <button class="btn primary" onclick="exportJSON()">导出备份（JSON）</button>
@@ -614,15 +614,15 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="js/product-taxonomy.js?v=20261209l"></script>
-<script src="js/ui-kit.js?v=20261209l"></script>
-<script src="js/data.js?v=20261209l"></script>
-<script src="js/contract-template.js?v=20261209l"></script>
-<script src="js/contract-kit/template.js?v=20261209l"></script>
-<script src="js/contract-kit/numbering.js?v=20261209l"></script>
-<script src="js/contract-kit/forms.js?v=20261209l"></script>
-<script src="js/contract-kit/export.js?v=20261209l"></script>
-<script src="js/contract-kit/link.js?v=20261209l"></script>
-<script src="js/app.js?v=20261209l"></script>
+<script src="js/product-taxonomy.js?v=20261209m"></script>
+<script src="js/ui-kit.js?v=20261209m"></script>
+<script src="js/data.js?v=20261209m"></script>
+<script src="js/contract-template.js?v=20261209m"></script>
+<script src="js/contract-kit/template.js?v=20261209m"></script>
+<script src="js/contract-kit/numbering.js?v=20261209m"></script>
+<script src="js/contract-kit/forms.js?v=20261209m"></script>
+<script src="js/contract-kit/export.js?v=20261209m"></script>
+<script src="js/contract-kit/link.js?v=20261209m"></script>
+<script src="js/app.js?v=20261209m"></script>
 </body>
 </html>
