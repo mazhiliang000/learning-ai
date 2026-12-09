@@ -132,8 +132,8 @@
         name = '出库磅单_' + (values.no || today());
         return postBinary('/api/weigh/generate', {
           no: values.no, date: values.date || today(), party: values.party,
-          /* Excel 抬头固定为纬坤寰宸工贸，与 A4 预览一致 */
-          supplier: '宁夏纬坤寰宸工贸有限公司', warehouse: values.warehouse,
+          /* 供方按录入值生成抬头；留空时由服务端回落到内置主体 */
+          supplier: values.supplier || '', warehouse: values.warehouse,
           /* date=签订日期（合同时间）；loadDate=装车时间（独立录入），两者不可混用 */
           phone: values.contact, loadDate: values.loadDate || '', cert: values.cert,
           carNo: values.carNo,
@@ -156,6 +156,8 @@
         record: { id: values.id || 'contract' },
         no: values.no, date: values.date || today(),
         supplier: values.supplier, buyer: values.party,
+        /* 供方账户资料：客户档案存在时按档案写入，缺失时由服务端留空/回落 */
+        supplierBank: values.supplierBank || null,
         product: values.product, spec: values.spec, gran: values.gran,
         qty: values.qty, price: values.price,
         bank: values.bank, bankno: values.bankno, taxno: values.taxno,
@@ -209,9 +211,11 @@
         ? Math.round(num(v.tax) * 100) / 100
         : Math.round((amount - noTax) * 100) / 100;
       var bank = tpl.supplierBank || {};
-      /* 供方固定为本公司（「我方身份」选择已移除）；账户字段统一表示需方账户 */
-      var ISSUER_NAME = '宁夏纬坤寰宸工贸有限公司';
-      var supplierName = ISSUER_NAME;
+      /* 供方按录入值展示（不再固定本公司）；供方账户优先取客户档案，
+         与内置主体同名时用内置账户，其他主体无档案则留空，避免打印出错账户。 */
+      var DEFAULT_SUPPLIER = '宁夏纬坤寰宸工贸有限公司';
+      var supplierName = String(v.supplier == null ? '' : v.supplier).trim() || DEFAULT_SUPPLIER;
+      var supBank = v.supplierBank || (supplierName === (bank.name || DEFAULT_SUPPLIER) ? bank : {});
       var partyName = v.party || '';
       var otherBank = v.bank || '', otherBankNo = v.bankno || '';
       var otherTaxno = v.taxno || '', otherAddress = v.address || '', otherContact = v.contact || '';
@@ -247,10 +251,10 @@
         '<div class="amount-cn">合计金额（大写）：' + esc(amountToCn(amount)) + '</div>' +
         terms +
         '<table class="accounts"><tr>' +
-          '<td><b>账户信息（供方）</b><br>账户名称：' + esc(bank.name || ISSUER_NAME) +
-          '<br>开户行：' + esc(bank.bank || '') +
-          '<br>账号：' + esc(bank.account || '') +
-          '<br>税号：' + esc(bank.taxno || '') + '</td>' +
+          '<td><b>账户信息（供方）</b><br>账户名称：' + esc(supBank.name || supplierName) +
+          '<br>开户行：' + esc(supBank.bank || '') +
+          '<br>账号：' + esc(supBank.account || '') +
+          '<br>税号：' + esc(supBank.taxno || '') + '</td>' +
           '<td><b>账户信息（需方）</b><br>账户名称：' + esc(partyName) +
           '<br>开户行：' + esc(otherBank) +
           '<br>账号：' + esc(otherBankNo) +
@@ -258,7 +262,7 @@
           '<br>地址：' + esc(otherAddress) + '</td>' +
         '</tr></table>' +
         '<table class="sign"><tr>' +
-          '<td>供方（甲方）：' + esc(supplierName) + '<br>法人/代表：' + esc(bank.legal || '') + '<br>日期：' + esc(cnDate(v.date || today())) + '</td>' +
+          '<td>供方（甲方）：' + esc(supplierName) + '<br>法人/代表：' + esc(supBank.legal || '') + '<br>日期：' + esc(cnDate(v.date || today())) + '</td>' +
           '<td>需方（乙方）：' + esc(partyName) + '<br>法人/代表：' + esc(otherContact) + '<br>日期：' + esc(cnDate(v.date || today())) + '</td>' +
         '</tr></table>' +
         '</div>';
@@ -276,8 +280,8 @@
       /* 规格列与 Excel 磅单保持同一口径：有粒度时必须显示，位置固定在规格之后。 */
       var T = window.ProductTaxonomy || {};
       var specText = T.formatSpec ? T.formatSpec(v.spec, v.gran) : [v.spec, v.gran].filter(Boolean).join(' ');
-      /* 抬头企业固定为纬坤寰宸工贸：途径企业字段已移除，不再随单据变化 */
-      var issuer = '宁夏纬坤寰宸工贸有限公司';
+      /* 抬头企业按录入的供方生成；留空时回落到内置主体（老单据口径不变） */
+      var issuer = String(v.supplier == null ? '' : v.supplier).trim() || '宁夏纬坤寰宸工贸有限公司';
       var metaRow = function (k1, v1, k2, v2) {
         return '<tr><td class="wk-k">' + k1 + '</td><td class="wk-v">' + esc(v1) + '</td>' +
           '<td class="wk-k">' + k2 + '</td><td class="wk-v">' + esc(v2) + '</td></tr>';

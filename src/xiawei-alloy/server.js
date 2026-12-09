@@ -17,7 +17,7 @@ const docParse = require('./doc-parse');
 
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
-const SERVER_VERSION = '20261209j-xiawei';
+const SERVER_VERSION = '20261209l-xiawei';
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
@@ -291,7 +291,8 @@ function allocateContractNo(opts) {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(String(opts.date || '')) ? opts.date : new Date().toISOString().slice(0, 10);
   const seqLength = Math.min(6, Math.max(1, Number(opts.seqLength) || 2));
   const separator = typeof opts.separator === 'string' ? opts.separator : '-';
-  if (!/^[A-Za-z0-9_-]{2,20}$/.test(prefix)) throw new Error('编号前缀不合法');
+  /* 前缀可手动输入：允许 1-20 位字母/数字/_/-/汉字 */
+  if (!/^[A-Za-z0-9_\-\u4e00-\u9fa5]{1,20}$/.test(prefix)) throw new Error('编号前缀不合法');
   return withSeqLock(function () {
     const store = readSeqStore();
     const key = prefix + '|' + date;

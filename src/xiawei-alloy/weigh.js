@@ -65,8 +65,9 @@ function generateWeighSlip(p) {
     ? contract.round2(p.actual)
     : contract.round2(net - impurity - packing);
 
-  /* 抬头固定为纬坤寰宸工贸：途径企业已下线，忽略外部传入的其他主体，避免导出串企业 */
-  sheet = contract.setCell(sheet, 'A1', '宁夏纬坤寰宸工贸有限公司 出 库 磅 单', 'text');
+  /* 抬头按录入的供方生成；未传供方时回落到内置主体，保证老单据导出不变 */
+  const issuer = String(p.supplier == null ? '' : p.supplier).trim() || '宁夏纬坤寰宸工贸有限公司';
+  sheet = contract.setCell(sheet, 'A1', issuer + ' 出 库 磅 单', 'text');
   sheet = contract.setCell(sheet, 'B2', contract.excelSerial(date), 'number');
   if (p.no) sheet = contract.setCell(sheet, 'B3', p.no, 'text');
   if (p.party) sheet = contract.setCell(sheet, 'B4', p.party, 'text');

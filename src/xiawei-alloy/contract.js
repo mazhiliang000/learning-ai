@@ -273,10 +273,10 @@ function generateContract(p) {
   const tax = round2(amount - amount / 1.13);
   const noTax = round2(amount / 1.13);
   const no = p.no || contractNo(date);
-  /* 供方固定为本公司（「我方身份」选择已移除）；需方为客户，
-     对方账户统一写入 H 区，本公司供方账户沿用模板固定值。 */
-  const ISSUER = '夏伟合金业务';
-  const supplier = p.supplier || ISSUER;
+  /* 供方按录入值生成（不再固定本公司），留空时回落到内置主体；
+     需方为客户，对方账户统一写入 H 区。 */
+  const DEFAULT_ISSUER = '宁夏纬坤寰宸工贸有限公司';
+  const supplier = String(p.supplier == null ? '' : p.supplier).trim() || DEFAULT_ISSUER;
   const buyer = p.buyer || '';
 
   const raw = fs.readFileSync(TEMPLATE_FILE);
@@ -296,6 +296,19 @@ function generateContract(p) {
   sheet = setCell(sheet, 'B3', supplier, 'text');
   sheet = setCell(sheet, 'B17', supplier, 'formulaCache', true);
   sheet = setCell(sheet, 'B26', supplier, 'formulaCache', true);
+
+  // 供方账户：客户档案有资料时按档案写入；内置主体沿用模板固定值；
+  // 其他主体且无档案资料时清空，避免把别家账户打到合同上。
+  if (p.supplierBank && typeof p.supplierBank === 'object') {
+    const sb = p.supplierBank;
+    if (sb.bank) sheet = setCell(sheet, 'B18', sb.bank, 'text');
+    if (sb.account) sheet = setCell(sheet, 'B19', sb.account, 'text');
+    if (sb.taxno) sheet = setCell(sheet, 'B20', sb.taxno, 'text');
+    if (sb.addr) sheet = setCell(sheet, 'B27', sb.addr, 'text');
+    if (sb.legal) sheet = setCell(sheet, 'B28', sb.legal, 'text');
+  } else if (supplier !== DEFAULT_ISSUER) {
+    ['B18', 'B19', 'B20', 'B27', 'B28'].forEach(function (ref) { sheet = setCell(sheet, ref, '', 'text'); });
+  }
 
   // 需方（含两处公式缓存联动）
   sheet = setCell(sheet, 'B4', buyer, 'text');

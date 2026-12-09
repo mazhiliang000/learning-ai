@@ -9,10 +9,10 @@
 <!-- 品牌图标：使用企业 logo，避免浏览器默认请求 /favicon.ico 产生 404 -->
 <link rel="icon" type="image/png" href="assets/brand/logo-tile.png">
 <link rel="apple-touch-icon" href="assets/brand/logo-tile.png">
-<link rel="stylesheet" href="css/style.css?v=20261209j">
-<link rel="stylesheet" href="css/enterprise.css?v=20261209j">
+<link rel="stylesheet" href="css/style.css?v=20261209l">
+<link rel="stylesheet" href="css/enterprise.css?v=20261209l">
 <script src="./cloud-sdk.js?v=20261129cloud"></script>
-<script src="./cloud-config.js?v=20261209j"></script>
+<script src="./cloud-config.js?v=20261209l"></script>
 </head>
 <body>
 <!-- ============ 登录界面 ============ -->
@@ -459,7 +459,8 @@
           </div>
           <div class="nc-field" id="nc-prefix-wrap">
             <label>编号前缀</label>
-            <select id="nc-prefix" onchange="regenNewNo()"></select>
+            <input id="nc-prefix" list="nc-prefix-list" autocomplete="off" placeholder="如 XW，可手动输入" oninput="onNewPrefixInput()">
+            <datalist id="nc-prefix-list"></datalist>
           </div>
           <div class="nc-field">
             <label>签订日期</label>
@@ -613,15 +614,15 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="js/product-taxonomy.js?v=20261209j"></script>
-<script src="js/ui-kit.js?v=20261209j"></script>
-<script src="js/data.js?v=20261209j"></script>
-<script src="js/contract-template.js?v=20261209j"></script>
-<script src="js/contract-kit/template.js?v=20261209j"></script>
-<script src="js/contract-kit/numbering.js?v=20261209j"></script>
-<script src="js/contract-kit/forms.js?v=20261209j"></script>
-<script src="js/contract-kit/export.js?v=20261209j"></script>
-<script src="js/contract-kit/link.js?v=20261209j"></script>
-<script src="js/app.js?v=20261209j"></script>
+<script src="js/product-taxonomy.js?v=20261209l"></script>
+<script src="js/ui-kit.js?v=20261209l"></script>
+<script src="js/data.js?v=20261209l"></script>
+<script src="js/contract-template.js?v=20261209l"></script>
+<script src="js/contract-kit/template.js?v=20261209l"></script>
+<script src="js/contract-kit/numbering.js?v=20261209l"></script>
+<script src="js/contract-kit/forms.js?v=20261209l"></script>
+<script src="js/contract-kit/export.js?v=20261209l"></script>
+<script src="js/contract-kit/link.js?v=20261209l"></script>
+<script src="js/app.js?v=20261209l"></script>
 </body>
 </html>

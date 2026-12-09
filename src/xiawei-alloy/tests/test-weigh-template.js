@@ -56,7 +56,7 @@ console.log('=== D. 模板文件可直接解析 ===');
 ok(fs.existsSync(path.join(__dirname, '..', 'assets', '过磅单.xlsx')), '模板文件存在');
 ok(Buffer.from(buf).slice(0, 2).toString() === 'PK', '生成结果为有效 XLSX 包');
 
-console.log('=== E. 抬头固定公司名（途径企业已删除） ===');
+console.log('=== E. 抬头按供方生成（缺省回落内置主体） ===');
 const alt = weigh.generateWeighSlip({
   no: 'WKHC-SF-20261130-02', date: '2026-11-30', party: '漯河泰士商贸有限公司',
   supplier: '宁夏蔚莱馨商贸有限公司', product: '硅粒', spec: '3-10',
@@ -74,8 +74,8 @@ function altVal(ref) {
   if (!vm) return raw.replace(/<[^>]+>/g, '').trim() || null;
   return isStr ? altStrs[Number(vm[1])] : Number(vm[1]);
 }
-ok(String(altVal('A1')).indexOf('宁夏纬坤寰宸工贸有限公司') >= 0, '即使传入旧途径企业，抬头仍固定公司：' + altVal('A1'));
-ok(String(altVal('A1')).indexOf('宁夏蔚莱馨商贸有限公司') < 0, '抬头不再出现途径企业');
+ok(String(altVal('A1')).indexOf('宁夏蔚莱馨商贸有限公司') >= 0, '抬头按录入的供方生成：' + altVal('A1'));
+ok(String(altVal('A1')).indexOf('宁夏纬坤寰宸工贸有限公司') < 0, '换了供方后不再出现内置主体名');
 ok(String(altVal('A1')).indexOf('出 库 磅 单') >= 0, '抬头保留磅单名称');
 ok(String(val('A1')).indexOf('宁夏纬坤寰宸工贸有限公司') >= 0, '未指定时沿用模板默认主体：' + val('A1'));
 

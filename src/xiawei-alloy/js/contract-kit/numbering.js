@@ -142,11 +142,11 @@
       });
     },
 
-    /* 校验编号格式是否符合当前规则 */
+    /* 校验编号格式是否符合当前规则（前缀可手动输入，允许字母/数字/_/-/汉字） */
     validate: function (no, cfg) {
       cfg = cfg || DEFAULT_CONFIG;
       var sep = (typeof cfg.separator === 'string' ? cfg.separator : '-').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      var re = new RegExp('^[A-Za-z0-9_-]+' + sep + '\\d{8}' + sep + '\\d{' + (cfg.seqLength || 2) + ',}$');
+      var re = new RegExp('^[A-Za-z0-9_\\-\\u4e00-\\u9fa5]+' + sep + '\\d{8}' + sep + '\\d{' + (cfg.seqLength || 2) + ',}$');
       return re.test(String(no || '').trim());
     },
 

@@ -524,7 +524,7 @@
     $('appRoot').style.display = 'flex';
     updateUserBadge();
     return loadData().then(function () {
-      navigate('dash');
+      navigate(state.page || 'dash');
       toast('登录成功，账套已载入');
     });
   }
@@ -538,7 +538,7 @@
     updateUserBadge();
     return loadData().then(function () {
       hideCloudLoading();
-      navigate('dash');
+      navigate(state.page || 'dash');
       toast('登录成功，云端数据已就绪');
     });
   }
@@ -726,6 +726,8 @@
 
   /* ---------------- 渲染入口 ---------------- */
   function renderAll() {
+    /* 账套尚未载入（登录后仍在读取）时跳过渲染，避免空数据导致的报错 */
+    if (!state.data) return;
     var p = state.page;
     if (p === 'dash') { renderDash(); }
     else if (p === 'products') { renderProducts(); }
@@ -1739,6 +1741,56 @@
     });
   }
 
+  /* ---------- 供方（不再固定） ----------
+     候选来源：① 最近录入的合同/磅单供方；② 客户档案中类别含「供」的企业。
+     默认值取最近一次录入的供方，无历史时回落到内置主体，保证老单据口径不变。 */
+  var FALLBACK_SUPPLIER = '宁夏纬坤寰宸工贸有限公司';
+  function supplierOptions() {
+    var seen = {}, out = [];
+    function push(v) {
+      var s = String(v == null ? '' : v).trim();
+      /* 历史数据里的品牌占位值（夏伟合金业务）不是企业名，不进入候选，避免误选 */
+      if (!s || s === ISSUER || seen[s]) return;
+      seen[s] = 1; out.push(s);
+    }
+    var list = ((state.data && state.data.contracts) || []).slice().sort(function (a, b) {
+      return String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || ''));
+    });
+    list.forEach(function (c) { push(c && c.supplier); });
+    clientDirectory().forEach(function (c) {
+      if (String(c.category || '').indexOf('供') >= 0) push(c.name);
+    });
+    /* 内置主体始终作为候选，方便从其他企业切回默认主体 */
+    push(FALLBACK_SUPPLIER);
+    /* 合并简称与全称（如「宁夏蔚莱馨商贸」⊂「宁夏蔚莱馨商贸有限公司」），只保留更完整的那个；
+       仅当差异正好是公司后缀时才合并，避免误吞真正不同的两家企业 */
+    var CO_SUFFIX = /^(有限公司|有限责任公司|股份有限公司|集团有限公司|分公司|公司)$/;
+    return out.filter(function (s) {
+      for (var i = 0; i < out.length; i++) {
+        if (out[i] !== s && out[i].indexOf(s) === 0 && CO_SUFFIX.test(out[i].slice(s.length))) return false;
+      }
+      return true;
+    });
+  }
+  function defaultSupplier() {
+    var list = supplierOptions();
+    return list.length ? list[0] : FALLBACK_SUPPLIER;
+  }
+  /* 供方账户资料：优先取客户档案（同一企业名的开户行/账号/税号/地址/法人），
+     档案缺失时返回 null，由导出层回落到模板内置主体或留空，避免张冠李戴。 */
+  function supplierProfile(name) {
+    var hit = ncFindClient(name);
+    if (!hit) return null;
+    return {
+      name: hit.name,
+      bank: hit.bank || '',
+      account: hit.bankno || hit.account || '',
+      taxno: hit.taxno || '',
+      addr: hit.address || '',
+      legal: hit.legal || ''
+    };
+  }
+
   function ncRefreshTemplateOptions(selectedId, onlyType) {
     var K = ncModules();
     if (!K.Template) return;
@@ -1753,13 +1805,26 @@
     if (selectedId) sel.value = selectedId;
   }
 
-  function ncRefreshPrefixOptions() {
+  /* 编号前缀：可手动输入；已配置的前缀作为候选提示（datalist），不再强制从固定下拉选择 */
+  function ncRefreshPrefixOptions(preset) {
     var K = ncModules();
     if (!K.Numbering) return;
     var cfg = K.Numbering.config(state.data);
-    var sel = $('nc-prefix');
-    sel.innerHTML = cfg.prefixes.map(function (p) { return '<option value="' + esc(p) + '">' + esc(p) + '</option>'; }).join('');
-    sel.value = cfg.defaultPrefix;
+    var el = $('nc-prefix');
+    if (!el) return;
+    var list = $('nc-prefix-list');
+    if (list) {
+      list.innerHTML = (cfg.prefixes || []).map(function (p) {
+        return '<option value="' + esc(p) + '"></option>';
+      }).join('');
+    }
+    el.value = preset || cfg.defaultPrefix || (cfg.prefixes || [])[0] || 'XW';
+  }
+
+  /* 手输前缀后即时重算编号，保持「前缀 → 编号」联动与下拉时代一致 */
+  function onNewPrefixInput() {
+    if (!$('nc-prefix') || !$('nc-no')) return;
+    regenNewNo();
   }
 
   function ncCurrentValues() {
@@ -1778,8 +1843,11 @@
         v.spec = parts.spec || '';
       }
     }
-    /* 供方固定为本公司（「我方身份」选择已移除），防止手改或读取差异造成角色错乱 */
-    if (ncState.docType !== 'weigh') v.supplier = ISSUER;
+    /* 供方按录入值取用（不再强制锁定为本公司）；合同导出时带上该企业的账户资料 */
+    v.supplier = String(v.supplier == null ? '' : v.supplier).trim();
+    if (ncState.docType !== 'weigh') {
+      v.supplierBank = supplierProfile(v.supplier);
+    }
     v.no = ($('nc-no') ? $('nc-no').value : '').trim();
     v.date = ($('nc-date') ? $('nc-date').value : '') || today();
     v.tags = ($('nc-tags') ? $('nc-tags').value : '').trim();
@@ -1883,12 +1951,25 @@
     var K = ncModules();
     if (!K.Forms) return;
     var vals = values || {};
-    vals.supplier = ISSUER;
+    /* 供方可改：留空时回落到最近一次录入的供方 / 内置主体 */
+    if (!String(vals.supplier == null ? '' : vals.supplier).trim()) vals.supplier = defaultSupplier();
     if (ncState.docType === 'weigh' && !vals.name && vals.product) {
       var TF = window.ProductTaxonomy || {};
       vals.name = TF.combineName ? TF.combineName(vals.product, vals.spec) : vals.product;
     }
-    K.Forms.render($('nc-fields'), ncState.template.fields, vals, {
+    /* 供方候选（历史记录 + 客户档案中的供应商）作为 datalist：可点选，也可直接手输 */
+    var supList = supplierOptions();
+    var fields = (ncState.template.fields || []).map(function (f) {
+      if (f.key !== 'supplier') return f;
+      var copy = {};
+      Object.keys(f).forEach(function (k) { copy[k] = f[k]; });
+      copy.options = supList;
+      copy.hint = supList.length > 1
+        ? '可选历史记录或客户档案，也可直接输入'
+        : '直接输入企业全称（录入后进入历史候选）';
+      return copy;
+    });
+    K.Forms.render($('nc-fields'), fields, vals, {
       skip: ['no', 'date'],
       clients: ncState.readonly ? null : clientDirectory(),
       readonly: ncState.readonly,
@@ -1897,14 +1978,6 @@
       }
     });
     var box = $('nc-fields');
-    /* 固定栏（本公司）只读锁定，避免手改造成角色错乱 */
-    if (ncState.docType !== 'weigh') {
-      var fixedEl = box.querySelector('[data-ck="supplier"]');
-      if (fixedEl) {
-        fixedEl.value = ISSUER; fixedEl.readOnly = true;
-        if (fixedEl.style) fixedEl.style.background = '#f4f6f4';
-      }
-    }
     /* 用户手工编辑「净重」时去掉自动推导标记，避免后续被 毛重−皮重 覆盖 */
     function markManualNet(e) {
       var t = e && e.target;
@@ -1974,17 +2047,22 @@
     ncState.template = tpl;
     $('nc-date').value = c ? (c.date || today()) : today();
     $('nc-no').value = c ? (c.no || '') : (wantType === 'weigh' ? '' : K.Numbering.preview(state.data, { prefix: $('nc-prefix').value, date: $('nc-date').value }));
+    /* 编辑老单据时回填该单实际前缀（如 WKHC-SF），便于同前缀顺延，不改变原编号 */
+    if (c && c.no && wantType !== 'weigh') {
+      var pm = /^(.+?)\d{8}\D?\d+$/.exec(String(c.no).trim());
+      if (pm && pm[1]) ncRefreshPrefixOptions(pm[1].replace(/[-_.\s]+$/, ''));
+    }
     $('nc-tags').value = c ? (c.tags || '') : '';
     $('nc-note').value = c ? (c.note || '') : '';
     $('nc-attach-tip').textContent = ncState.attachment ? ('已上传：' + ncState.attachment.name) : '支持 PDF / Word / Excel（WPS 兼容），≤5MB';
     var values = c ? deepClone(c) : {
-      supplier: ISSUER,
+      supplier: defaultSupplier(),
       place: '网签',
       date: today()
     };
     values.transportParty = values.transportParty || '供方';
-    /* 供方固定为本公司；历史合同统一按此口径归一（不再有「我方身份」选择） */
-    values.supplier = ISSUER;
+    /* 供方（不再固定）：沿用历史值；老单据无供方时回落到默认主体 */
+    if (!String(values.supplier == null ? '' : values.supplier).trim()) values.supplier = defaultSupplier();
     // 合同字段名与模板字段名存在差异（party/buyer），此处统一到模板键
     if (c && c.date) values.date = c.date;
     if (wantType === 'weigh' && !c) {
@@ -1992,6 +2070,8 @@
       if (ct) {
         values.no = ct.no; values.party = ct.party; values.product = ct.product;
         values.spec = ct.spec; values.gran = ct.gran || '';
+        /* 磅单沿用合同的供方，避免同一笔业务两头企业不一致 */
+        if (ct.supplier) values.supplier = ct.supplier;
         $('nc-no').value = ct.no;
         var t = $('nc-no-tip'); if (t) t.textContent = '磅单复用合同编号：' + ct.no;
       }
@@ -2166,7 +2246,9 @@
   function regenNewNo() {
     var K = ncModules();
     if (!K.Numbering) return;
-    var no = K.Numbering.preview(state.data, { prefix: $('nc-prefix').value, date: $('nc-date').value });
+    var cfg = K.Numbering.config(state.data);
+    var prefix = ($('nc-prefix').value || '').trim() || cfg.defaultPrefix;
+    var no = K.Numbering.preview(state.data, { prefix: prefix, date: $('nc-date').value });
     $('nc-no').value = no;
     $('nc-no-tip').textContent = '已按规则重新生成：' + no;
     ncUpdatePreview();
@@ -2231,7 +2313,7 @@
     var isWeigh = ncState.template.type === 'weigh' || ncState.docType === 'weigh';
     var no = ($('nc-no').value || '').trim();
     var cfg = K.Numbering.config(state.data);
-    var prefix = $('nc-prefix').value || cfg.defaultPrefix;
+    var prefix = ($('nc-prefix').value || '').trim() || cfg.defaultPrefix;
     var date = $('nc-date').value || today();
     var editingId = ncState.editingId;
 
@@ -2243,8 +2325,8 @@
         contractId: ncState.contractId || (ncState.original && ncState.original.contractId) || '',
         no: finalNo,
         date: date,
-        /* 供方固定为本公司，需方为客户；账户信息统一表示需方账户 */
-        supplier: v.supplier || ISSUER, party: v.party || '',
+        /* 供方可选可改，需方为客户；账户字段统一表示需方账户 */
+        supplier: v.supplier || defaultSupplier(), party: v.party || '',
         place: v.place || '网签',
         product: v.product || '', spec: v.spec || '', gran: v.gran || '',
         qty: num(v.qty), price: num(v.price),
@@ -2349,7 +2431,7 @@
       saveData(true);
       ncRefreshTemplateOptions(tpl.id);
       ncState.template = tpl;
-      renderNewFields({ supplier: ISSUER, date: today(), no: $('nc-no').value });
+      renderNewFields({ date: today(), no: $('nc-no').value });
       ncUpdatePreview();
       toast('模板已解析：识别 ' + tpl.fields.length + ' 个字段');
     }).catch(function (e) {
@@ -2978,7 +3060,7 @@
     if (!cv) {
       // 该单据未登记合同档案时，用单据数据即时生成一份正文，保证「合同内容」始终可见
       cv = {
-        no: r.contract || r.no, date: r.date, supplier: ISSUER, party: r.party || '',
+        no: r.contract || r.no, date: r.date, supplier: defaultSupplier(), party: r.party || '',
         product: r.product || '', spec: r.spec || '', gran: r.gran || '',
         qty: r.qty, price: r.price, amount: amt,
         place: '网签', goods: r.note || '', prepayDate: '', deliverDate: ''
@@ -2986,7 +3068,14 @@
       derived = true;
     }
     if (cv && window.ContractKit && window.ContractKit.Export && window.ContractKit.Export.contractHtml) {
-      try { docHtml = window.ContractKit.Export.contractHtml(cv); } catch (e) { docHtml = ''; }
+      /* 合同档案未存供方账户时按客户档案补全，保证预览账户信息与供方一致 */
+      var cvView = cv;
+      if (!cv.supplierBank && supplierProfile(cv.supplier)) {
+        cvView = {};
+        Object.keys(cv).forEach(function (k) { cvView[k] = cv[k]; });
+        cvView.supplierBank = supplierProfile(cv.supplier);
+      }
+      try { docHtml = window.ContractKit.Export.contractHtml(cvView); } catch (e) { docHtml = ''; }
     }
     /* 合同正文：优先展示「关联合同」上传原件的解析文本；历史上传给单据本身的合同文件不再展示，
      * 文件仍保留在数据里（不删除），统一改由「合同制作 → 上传合同」管理。 */
@@ -3306,7 +3395,7 @@
     $('c-recordId').value = r.id;
     $('c-no').value = r.contract || r.no || contractNoByDate(d);
     $('c-date').value = d;
-    $('c-supplier').value = ISSUER;
+    $('c-supplier').value = (r.contractId && (state.data.contracts || []).filter(function (x) { return x.id === r.contractId; })[0] || {}).supplier || defaultSupplier();
     $('c-buyer').value = r.party || '';
     $('c-product').value = r.product || '';
     $('c-spec').value = r.spec || '';
@@ -3719,6 +3808,7 @@
   window.openNewContract = openNewContract;
   window.onNewTemplateChange = onNewTemplateChange;
   window.regenNewNo = regenNewNo;
+  window.onNewPrefixInput = onNewPrefixInput;
   window.onNewNoInput = onNewNoInput;
   window.saveNewContract = saveNewContract;
   window.exportNewContractXlsx = exportNewContractXlsx;
