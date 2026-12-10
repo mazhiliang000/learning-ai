@@ -1,0 +1,21 @@
+{
+  "u-2aab0ac2d8c5091a": {
+    "initialized": true,
+    "clients": [],
+    "records": [],
+    "invoices": [],
+    "contracts": [],
+    "products": [],
+    "contractTemplates": [],
+    "contractNoConfig": {
+      "prefixes": [
+        "XW"
+      ],
+      "defaultPrefix": "XW",
+      "seqLength": 2,
+      "separator": "-",
+      "reset": "daily"
+    },
+    "savedAt": "2026-12-08T07:34:06.557Z"
+  }
+}

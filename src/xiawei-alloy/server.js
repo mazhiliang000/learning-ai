@@ -17,7 +17,7 @@ const docParse = require('./doc-parse');
 
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
-const SERVER_VERSION = '20261209n-xiawei';
+const SERVER_VERSION = '20261210b-xiawei';
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
@@ -121,6 +121,78 @@ function loadAppData() {
     (seed.clients || []).length + ' 家 / 单据 ' + (seed.records || []).length + ' 笔）');
 }
 function saveAppData() { fs.writeFileSync(APPDATA_FILE, JSON.stringify(appData, null, 2)); }
+
+/* ---------------- 统一账套 + 云端自动镜像 ----------------
+ * 20261210b：夏伟平台所有账号共用一份账套（UNIFIED_KEY），
+ * 每次 saveAppData() 之后异步镜像到本应用的云数据库 xiawei_unified_state。
+ * 本机 data/appdata.json 始终作为权威副本与离线备份；云端镜像失败不影响本机写入。
+ */
+const UNIFIED_KEY = '__unified__';
+const UNIFIED_USER_ID = 'u-unified';
+const CLOUD_ENDPOINT = process.env.XW_CLOUD_ENDPOINT ||
+  'https://xiawei-alloy-jxc.app.workbuddy.host';
+const CLOUD_ACCESS_KEY = process.env.XW_CLOUD_KEY ||
+  'wbpk_j9aRDY3GsJFzN02oIwxtEn_aDlgsc1Vj2ORw1wu5opRazc5GIYmfEEN';
+const cloudMirror = { enabled: true, lastAt: null, ok: null, error: null, revision: 0, pending: 0 };
+
+/* 把按账号隔离的旧账套合并进统一账套：只在统一账套为空时做一次性迁移，不覆盖既有数据 */
+function migrateToUnified() {
+  if (appData[UNIFIED_KEY]) return 0;
+  var keys = Object.keys(appData).filter(function (k) { return k !== UNIFIED_KEY; });
+  if (!keys.length) return 0;
+  /* 优先取数据量最大的一份，避免空账套覆盖有内容的账套 */
+  var best = null, bestScore = -1;
+  keys.forEach(function (k) {
+    var d = appData[k] || {};
+    var score = (d.records || []).length + (d.contracts || []).length + (d.clients || []).length;
+    if (score > bestScore) { bestScore = score; best = d; }
+  });
+  if (!best) return 0;
+  appData[UNIFIED_KEY] = JSON.parse(JSON.stringify(best));
+  saveAppData();
+  return 1;
+}
+
+/* 异步把统一账套 UPSERT 到云端专用表；写盘已完成才触发，失败只记录状态 */
+function mirrorUnifiedToCloud(payload) {
+  if (!cloudMirror.enabled) return;
+  cloudMirror.pending++;
+  cloudMirror.revision++;
+  var revision = cloudMirror.revision;
+  var body = JSON.stringify({
+    id: 'main',
+    payload: payload,
+    revision: revision,
+    saved_by: 'server',
+    updated_at: new Date().toISOString()
+  });
+  var url = CLOUD_ENDPOINT + '/.cloud/database/rest/xiawei_unified_state';
+  var timer = setTimeout(function () { cloudMirror.error = '云端镜像超时'; cloudMirror.ok = false; }, 12000);
+  fetch(url, {
+    method: 'POST',
+    headers: {
+      'x-wb-webapp-access-key': CLOUD_ACCESS_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': 'resolution=merge-duplicates,return=minimal'
+    },
+    body: body
+  }).then(function (r) {
+    clearTimeout(timer);
+    cloudMirror.pending = Math.max(0, cloudMirror.pending - 1);
+    if (r.ok) {
+      cloudMirror.ok = true; cloudMirror.error = null;
+      cloudMirror.lastAt = new Date().toISOString();
+    } else {
+      cloudMirror.ok = false;
+      return r.text().then(function (t) { cloudMirror.error = 'HTTP ' + r.status + ' ' + String(t).slice(0, 120); });
+    }
+  }).catch(function (e) {
+    clearTimeout(timer);
+    cloudMirror.pending = Math.max(0, cloudMirror.pending - 1);
+    cloudMirror.ok = false;
+    cloudMirror.error = (e && e.message) || '网络异常';
+  });
+}
 
 /* ---------------- 登录成功后本地备份与完整性校验 ---------------- */
 function fsyncDir(dir) {
@@ -238,7 +310,28 @@ function currentUser(req) {
   const token = parseCookies(req.headers.cookie).session;
   const s = token && getSession(token);
   if (!s) return null;
+  if (s.userId === UNIFIED_USER_ID) {
+    return { id: UNIFIED_USER_ID, username: '__unified__', displayName: s.displayName || '云端统一账号', localOnly: false };
+  }
   return usersDb.users.find(function (u) { return u.id === s.userId; }) || null;
+}
+
+/* 云端账号绑定：校验 access_token 后签发本机 session，指向统一账套虚拟用户 */
+async function verifyCloudToken(accessToken) {
+  if (!accessToken || typeof accessToken !== 'string') return null;
+  const url = CLOUD_ENDPOINT + '/.cloud/auth/v1/user/me';
+  try {
+    const r = await fetch(url, {
+      headers: {
+        'x-wb-webapp-access-key': CLOUD_ACCESS_KEY,
+        'Authorization': 'Bearer ' + accessToken
+      },
+      signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined
+    });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return (j && (j.user || j.data || j.id)) ? (j.user || j.data || j) : null;
+  } catch (e) { return null; }
 }
 
 /* ---------------- IP 判定 ---------------- */
@@ -391,6 +484,23 @@ async function onRequest(req, res) {
       }, { 'Set-Cookie': 'session=' + token + '; HttpOnly; SameSite=Lax; Path=/; Max-Age=' + (SESSION_TTL / 1000) });
     }
 
+    /* 云端账号绑定：前端把云端 access_token 交给服务端校验，通过后签发本机 session，
+       使 WorkBuddy 账号也走 /api/data 统一账套。失败时不签发，账号切换不受影响。 */
+    if (pathname === '/api/unified-bind' && req.method === 'POST') {
+      const body = await parseBody(req);
+      const token = body && (body.accessToken || body.access_token);
+      const user = await verifyCloudToken(token);
+      if (!user) return json(res, 401, { ok: false, error: '云端身份校验失败，请重新用 WorkBuddy 登录' });
+      const displayName = String(user.name || user.displayName || user.email || user.phone || '云端用户').slice(0, 60);
+      const sess = createSession(UNIFIED_USER_ID);
+      sessions.get(sess).displayName = displayName;
+      return json(res, 200, {
+        ok: true,
+        user: { id: UNIFIED_USER_ID, username: '__unified__', displayName: displayName, localOnly: false },
+        note: '云端账号已绑定统一账套'
+      }, { 'Set-Cookie': 'session=' + sess + '; HttpOnly; SameSite=Lax; Path=/; Max-Age=' + (SESSION_TTL / 1000) });
+    }
+
     if (pathname === '/api/logout' && req.method === 'POST') {
       const token = parseCookies(req.headers.cookie).session;
       if (token) sessions.delete(token);
@@ -400,7 +510,8 @@ async function onRequest(req, res) {
     if (pathname === '/api/data' && req.method === 'GET') {
       const u = currentUser(req);
       if (!u) return json(res, 401, { ok: false, error: '未登录' });
-      return json(res, 200, { ok: true, data: appData[u.id] || null });
+      /* 统一账套：所有账号读同一份；旧账号数据已在启动时迁移 */
+      return json(res, 200, { ok: true, data: appData[UNIFIED_KEY] || null, unified: true });
     }
 
     if (pathname === '/api/data' && req.method === 'POST') {
@@ -408,9 +519,23 @@ async function onRequest(req, res) {
       if (!u) return json(res, 401, { ok: false, error: '未登录' });
       const body = await parseBody(req);
       if (!body || !Array.isArray(body.records)) return json(res, 400, { ok: false, error: '数据格式不正确' });
-      appData[u.id] = body;
+      /* 统一账套：所有账号写同一份，写盘成功后异步镜像到云端 */
+      appData[UNIFIED_KEY] = body;
       saveAppData();
-      return json(res, 200, { ok: true, savedAt: new Date().toISOString() });
+      mirrorUnifiedToCloud(body);
+      return json(res, 200, { ok: true, savedAt: new Date().toISOString(), unified: true });
+    }
+
+    /* 云端镜像状态：供「数据管理」页显示自动保存结果 */
+    if (pathname === '/api/cloud/status' && req.method === 'GET') {
+      const u = currentUser(req);
+      if (!u) return json(res, 401, { ok: false, error: '未登录' });
+      return json(res, 200, {
+        ok: true, enabled: cloudMirror.enabled, lastAt: cloudMirror.lastAt,
+        lastOk: cloudMirror.ok, error: cloudMirror.error,
+        revision: cloudMirror.revision, pending: cloudMirror.pending,
+        table: 'xiawei_unified_state'
+      });
     }
 
     // 合同生成：基于只读模板副本填充，返回 XLSX 二进制供浏览器另存为本地文件
@@ -597,6 +722,8 @@ server.requestTimeout = 120000;
 loadUsers();
 seedDefaultAccount();
 loadAppData();
+var migrated = migrateToUnified();
+if (migrated) console.log('[统一账套] 已将既有账号数据迁移到 unified 账套（1 次性，未覆盖）');
 
 /* 本机局域网地址，用于启动提示 */
 function lanAddresses() {

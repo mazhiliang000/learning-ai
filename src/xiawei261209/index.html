@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>夏伟合金业务 · 进销存管理平台</title>
+<meta name="theme-color" content="#0e261e">
+<meta name="description" content="夏伟合金业务 进销存管理平台：采购、销售、库存、合同、发票与利润测算一体化台账。">
+<!-- 品牌图标：使用企业 logo，避免浏览器默认请求 /favicon.ico 产生 404 -->
+<link rel="icon" type="image/png" href="assets/brand/logo-tile.png">
+<link rel="apple-touch-icon" href="assets/brand/logo-tile.png">
+<link rel="stylesheet" href="css/style.css?v=20261210b">
+<link rel="stylesheet" href="css/enterprise.css?v=20261210b">
+<script src="./cloud-sdk.js?v=20261129cloud"></script>
+<script src="./cloud-config.js?v=20261210b"></script>
+</head>
+<body>
+<!-- ============ 登录界面 ============ -->
+<div id="loginScreen" class="login-screen ew-login" style="display:none">
+  <!-- 左：企业品牌视觉（远景公路 / 路虽远 行则将至） -->
+  <div class="ew-login-media" aria-hidden="true">
+    <div class="ew-login-brand">
+      <span class="mark"><img src="assets/brand/logo-tile.png" alt="夏伟合金业务"></span>
+      <span class="txt">
+        <b>夏伟合金业务</b>
+        <span>XIAWEI ALLOY BUSINESS</span>
+      </span>
+    </div>
+    <div class="ew-login-motto">
+      <div class="rule"></div>
+      <div class="company">铁合金 · 碳素增材 · 期现贸易</div>
+      <div class="quote">路虽远　行则将至</div>
+      <div class="en">TRADE　|　LOGISTICS　|　HEDGING</div>
+      <p class="desc">采购、销售、库存、合同、过磅、发票与利润测算，全链路台账在同一个平台闭环；数据云端按账号隔离，出差在外亦可随时取数对账。</p>
+    </div>
+  </div>
+  <!-- 右：登录表单 -->
+  <div class="ew-login-panel">
+  <div class="login-card">
+    <div class="login-logo"><img src="assets/brand/logo-tile.png" alt="夏伟合金业务"></div>
+    <h1>夏伟合金业务</h1>
+    <p class="login-sub">采购 · 销售 · 库存 · 利润 — 云端数据，随时随地</p>
+    <div id="loginLocalHint" class="login-local-hint" style="display:none">
+      <b>当前是本地/局域网地址</b>
+      <span>本平台为独立账套，使用账号 xiawei / xiawei123 登录。业务数据保存在本应用独立的 data 目录，与其他平台互不共享。</span>
+    </div>
+    <div class="login-tabs">
+      <button type="button" id="tabAccount" class="active" onclick="switchLoginTab('account')">账号登录</button>
+      <button type="button" id="tabPhone" onclick="switchLoginTab('phone')">手机验证码</button>
+      <button type="button" id="tabWb" onclick="switchLoginTab('wb')">WorkBuddy</button>
+    </div>
+    <div id="loginPaneAccount">
+      <div class="login-field">
+        <label>账号</label>
+        <input id="loginAccount" type="text" placeholder="请输入账号" autocomplete="username">
+      </div>
+      <div class="login-field">
+        <label>密码</label>
+        <input id="loginPassword" type="password" placeholder="请输入密码" autocomplete="current-password"
+               onkeydown="if(event.key==='Enter')submitAccountLogin()">
+      </div>
+      <div id="loginErrorAcc" class="login-error"></div>
+      <button type="button" class="btn primary login-submit" id="btnAccLogin" onclick="submitAccountLogin()">登 录</button>
+      <div class="login-acc-hint">独立账号 xiawei / xiawei123，登录后可在「数据管理」修改密码</div>
+    </div>
+    <div id="loginPanePhone" style="display:none">
+      <div class="login-field">
+        <label>手机号</label>
+        <input id="loginPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="请输入 11 位手机号" oninput="onPhoneInput()" autocomplete="tel">
+      </div>
+      <div class="code-row">
+        <input id="loginCode" type="text" inputmode="numeric" maxlength="6" placeholder="验证码" autocomplete="one-time-code">
+        <button type="button" id="btnSendCode" onclick="sendPhoneCode()">获取验证码</button>
+      </div>
+      <div id="loginError" class="login-error"></div>
+      <button type="button" class="btn primary login-submit" id="loginBtn" onclick="submitPhoneLogin()">登录 / 注册</button>
+    </div>
+    <div id="loginPaneWb" style="display:none">
+      <div id="loginErrorWb" class="login-error"></div>
+      <button type="button" class="btn primary login-submit" id="btnWbLogin" onclick="doWorkBuddyLogin()">使用 WorkBuddy 登录</button>
+      <div class="login-hint-note" id="loginWbHint" style="text-align:center;margin-top:10px">此方式仅在已发布网址可用。</div>
+    </div>
+    <div class="login-alt">
+      <button type="button" class="btn ghost" id="btnTrial" onclick="enterTrialFromLogin()">测试模式进入（免登录，数据存本机）</button>
+      <a class="login-alt-link" id="loginPublishedLink" href="#" target="_blank" rel="noopener">打开正式发布地址登录 →</a>
+    </div>
+    <div class="login-hint">
+      <div class="login-hint-title">账套与登录方式</div>
+      <div class="login-hint-note"><b>使用 WorkBuddy 登录</b>：账套存在云端，换设备用同一账号登录即可继续（仅已发布网址可用）。<br><b>账号 xiawei / xiawei123</b>：本机账套，数据保存在本应用目录，离线也能用。<br>两种账套分开保存、互不覆盖，请在同一个通道内持续记账。</div>
+    </div>
+  </div>
+  </div>
+</div>
+<div id="cloudLoading" class="loading-mask" style="display:none">
+  <div class="spinner"></div>
+  <div id="cloudLoadingText" style="margin-top:12px;color:#fff;font-size:14px">正在检查登录状态…</div>
+</div>
+<div class="app" id="appRoot" style="display:none">
+  <!-- ============ 侧边栏 ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="brand-logo"><img src="assets/brand/logo-tile.png" alt="夏伟合金业务标识"></span>
+      <div class="brand-txt">
+        <h1>夏伟合金业务</h1>
+        <p>夏伟合金业务 · 独立账套</p>
+        <div class="brand-en">XIAWEI ALLOY</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav-title">经营概览</div>
+      <button data-page="dash" data-group="经营概览" class="active"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></span><span class="lbl">经营看板</span></button>
+
+      <div class="nav-title">业务管理</div>
+      <button data-page="products" data-group="业务管理"><span class="ico"><svg viewBox="0 0 24 24"><path d="M20.5 8.6 12 4 3.5 8.6v6.8L12 20l8.5-4.6V8.6Z"/><path d="M3.5 8.6 12 13.2l8.5-4.6"/><path d="M12 13.2V20"/></svg></span><span class="lbl">商品管理</span></button>
+      <button data-page="clients" data-group="业务管理"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.7-3.2 3-4.8 5.5-4.8s4.8 1.6 5.5 4.8"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.9"/><path d="M17.5 14.6c2 .6 3.2 2.2 3.5 4.4"/></svg></span><span class="lbl">客户管理</span></button>
+      <button data-page="purchase" data-group="业务管理"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3.5v9.5"/><path d="m8.2 9.2 3.8 3.8 3.8-3.8"/><path d="M4.5 16.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2"/></svg></span><span class="lbl">采购管理</span></button>
+      <button data-page="sales" data-group="业务管理"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 13V3.5"/><path d="m8.2 7.3 3.8-3.8 3.8 3.8"/><path d="M4.5 16.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2"/></svg></span><span class="lbl">销售管理</span></button>
+      <button data-page="inventory" data-group="业务管理"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3.5 3.5 7.8 12 12.1l8.5-4.3L12 3.5Z"/><path d="m3.5 12.3 8.5 4.3 8.5-4.3"/><path d="m3.5 16.6 8.5 4.3 8.5-4.3"/></svg></span><span class="lbl">库存管理</span></button>
+
+      <div class="nav-title">合同物流</div>
+      <button data-page="contractMake" data-group="合同物流"><span class="ico"><svg viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5l-5-5Z"/><path d="M13.5 3.5v5h5"/><path d="M9 13.5h6M9 17h4"/></svg></span><span class="lbl">合同制作</span></button>
+      <button data-page="weigh" data-group="合同物流"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 4.2v15.3"/><path d="M6.5 19.5h11"/><path d="M4 8h16"/><path d="M4.8 8 2 14h5.6L4.8 8Z"/><path d="M19.2 8 16.4 14H22L19.2 8Z"/></svg></span><span class="lbl">过磅管理</span></button>
+      <button data-page="contract" data-group="合同物流"><span class="ico"><svg viewBox="0 0 24 24"><path d="M9 4.5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-12a2 2 0 0 0-2-2h-2"/><rect x="9" y="2.8" width="6" height="3.4" rx="1.2"/><path d="m9.2 13 1.9 1.9 3.7-3.9"/></svg></span><span class="lbl">合同履约</span></button>
+
+      <div class="nav-title">财务核算</div>
+      <button data-page="ledger" data-group="财务核算"><span class="ico"><svg viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path d="M8.5 3.5v17"/><path d="M12 8.5h4M12 12.5h4"/></svg></span><span class="lbl">进销台账</span></button>
+      <button data-page="invoice" data-group="财务核算"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2v-17Z"/><path d="M9.2 8.5h5.6M9.2 12.2h5.6"/></svg></span><span class="lbl">发票记录</span></button>
+
+      <div class="nav-title">经营分析</div>
+      <button data-page="reports" data-group="经营分析"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 20V13M9.5 20V8M15 20v-4.5M20.5 20V10"/><path d="M2.5 20.2h19"/></svg></span><span class="lbl">统计报表</span></button>
+      <button data-page="profit" data-group="经营分析"><span class="ico"><svg viewBox="0 0 24 24"><path d="m3.5 16.5 5.5-5.5 3.8 3.8 7.7-7.7"/><path d="M15.6 7.1h5v5"/></svg></span><span class="lbl">利润测算</span></button>
+
+      <div class="nav-title">系统管理</div>
+      <button data-page="data" data-group="系统管理"><span class="ico"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v11.5c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9V6"/><path d="M4.5 11.7c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9"/></svg></span><span class="lbl">数据管理</span></button>
+    </nav>
+    <div class="side-foot">数据云端存储 · 按账号隔离<br>可在「数据管理」导出 JSON 备份</div>
+  </aside>
+
+  <!-- ============ 主区 ============ -->
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="ew-crumb" id="pageCrumb"><span class="ew-crumb-home">夏伟合金业务</span><span class="ew-crumb-sep">/</span><span class="ew-crumb-cur">经营概览 · 经营看板</span></div>
+        <h2 id="pageTitle">经营看板</h2>
+        <div class="sub" id="pageSub">采购与销售经营数据总览</div>
+      </div>
+      <div class="actions">
+        <span id="saveStatus" class="save-status"></span>
+        <span id="userBadge" class="user-badge" style="display:none"></span>
+        <button class="btn" id="btnLogout" onclick="doLogout()" style="display:none">退出登录</button>
+        <button class="btn" id="btnMenu" onclick="toggleSidebar()">☰</button>
+      </div>
+    </div>
+
+    <div id="unsavedBanner" class="banner-unsaved" style="display:none">
+      ⚠️ 数据已自动保存到服务器（按账号隔离）。异地使用请用夏伟合金业务账号登录；测试号仅限本机。
+    </div>
+
+    <div id="localPreviewBar" class="local-preview-bar" style="display:none">
+      <span><b>本地预览 / 测试模式</b>：数据只存本机浏览器，不会写入云端。正式使用请打开
+        <a id="localPreviewLink" href="#" target="_blank" rel="noopener">发布地址</a> 并用账号登录。</span>
+      <button type="button" class="btn ghost" onclick="exitTrialMode()">退出测试模式</button>
+    </div>
+
+    <!-- ---------- 看板 ---------- -->
+    <section class="page active" id="page-dash">
+      <div class="ew-hero">
+        <div class="ew-hero-in">
+          <span class="ew-hero-kicker">FERROALLOY &amp; CARBON ADDITIVE　|　TRADE · FUTURES</span>
+          <div class="ew-hero-title">千度淬炼　方成其钢</div>
+          <div class="ew-hero-sub">夏伟合金业务 · 铁合金与碳素期现贸易一体化台账</div>
+        </div>
+        <div class="ew-hero-side">
+          <b id="heroToday">—</b><br>
+          采购 · 销售 · 库存 · 资金 · 开票 全链路
+        </div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="grid-2" id="dashFocus">
+        <div class="card">
+          <h3>发货状态 <small>已出 / 未出、已付 / 未付</small></h3>
+          <div id="shipSummary" class="mini-stat"></div>
+        </div>
+        <div class="card">
+          <h3>资金与开票状态 <small>按全部单据汇总</small></h3>
+          <div id="fundSummary" class="mini-stat"></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>月度经营趋势 <small>销售 / 采购 / 回款（元）</small></h3>
+          <canvas id="chartTrend" height="260"></canvas>
+        </div>
+        <div class="card">
+          <h3>收付款状态分布 <small>按单据笔数</small></h3>
+          <canvas id="chartStatus" height="260"></canvas>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>往来单位 TOP <small>按含税结算金额</small></h3>
+          <canvas id="chartParty" height="260"></canvas>
+        </div>
+        <div class="card">
+          <h3>库存与经营提示</h3>
+          <div id="alerts"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 商品管理 ---------- -->
+    <section class="page" id="page-products">
+      <div class="note"><b>商品档案：</b>系统已从原始单据自动派生商品（产品名称 + 规格 + 粒度）。可在此维护商品分类、单位与参考单价；新增商品后可直接在采购管理/销售管理中使用。</div>
+      <div class="toolbar">
+        <input id="prod-kw" placeholder="搜索商品名称/规格/分类…" oninput="renderProducts()">
+        <select id="prod-cat" onchange="renderProducts()"><option value="">全部分类</option></select>
+        <button class="btn primary sm" onclick="openProductForm()">＋ 新增商品</button>
+        <span class="spacer"></span><span class="count-info" id="prodCount"></span>
+      </div>
+      <div class="tbl-wrap" id="tbl-products"></div>
+    </section>
+
+    <!-- ---------- 采购管理 ---------- -->
+    <section class="page" id="page-purchase">
+      <div class="note"><b>采购管理：</b>新增采购单并保存后，实际到货吨位自动计入库存。结算金额 = 实际吨位 × 单价（实际吨位留空则按合同吨位计算）。<br><b>发货状态：</b>已出数量留空时按该合同已保存磅单汇总，未出数量 = 合同吨位 − 已出数量；未付 = 结算金额 − 已付。</div>
+      <div class="toolbar">
+        <input id="pf-kw" placeholder="搜索单据/供应商/产品/合同…" oninput="renderPurchase()">
+        <button class="btn primary sm" onclick="openRecordForm('add','采购')">＋ 新增采购单</button>
+        <span class="spacer"></span><span class="count-info" id="purchaseCount"></span>
+      </div>
+      <div class="tbl-wrap" id="tbl-purchase"></div>
+    </section>
+
+    <!-- ---------- 销售管理 ---------- -->
+    <section class="page" id="page-sales">
+      <div class="note"><b>销售管理：</b>新增销售单并保存后，实际发货吨位自动从库存扣减；库存不足时系统会给出提示。结算金额 = 实际吨位 × 单价。<br><b>发货状态：</b>已出数量留空时按该合同已保存磅单汇总，未出数量 = 合同吨位 − 已出数量；未付 = 结算金额 − 已付。</div>
+      <div class="toolbar">
+        <input id="sf-kw" placeholder="搜索单据/客户/产品/合同…" oninput="renderSales()">
+        <button class="btn primary sm" onclick="openRecordForm('add','销售')">＋ 新增销售单</button>
+        <span class="spacer"></span><span class="count-info" id="salesCount"></span>
+      </div>
+      <div class="tbl-wrap" id="tbl-sales"></div>
+    </section>
+
+    <!-- ---------- 库存查询 ---------- -->
+    <section class="page" id="page-inventory">
+      <div class="kpis" id="invKpis"></div>
+      <div class="toolbar">
+        <input id="inv-kw" placeholder="搜索商品/规格…" oninput="renderInventory()">
+        <select id="inv-status" onchange="renderInventory()"><option value="">全部状态</option><option value="有库存">有库存</option><option value="库存不足">库存不足</option><option value="零库存">零库存</option></select>
+        <span class="spacer"></span><span class="count-info" id="invCount"></span>
+      </div>
+      <div class="tbl-wrap" id="tbl-inventory"></div>
+    </section>
+
+    <!-- ---------- 统计报表 ---------- -->
+    <section class="page" id="page-reports">
+      <div class="toolbar">
+        <label style="font-size:12px;color:var(--ink-2)">统计月份：</label>
+        <select id="rp-month" onchange="renderReports()"><option value="">全部月份</option></select>
+        <button class="btn sm" onclick="exportReportCSV()">导出 CSV</button>
+      </div>
+      <div class="kpis" id="rpKpis"></div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>商品进销存汇总 <small>按商品+规格</small></h3>
+          <div class="tbl-wrap" id="tbl-rp-product"></div>
+        </div>
+        <div class="card">
+          <h3>往来单位交易排行 <small>按结算金额</small></h3>
+          <div class="tbl-wrap" id="tbl-rp-party"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>月度经营明细 <small>按月份汇总采购/销售/毛利</small></h3>
+        <div class="tbl-wrap" id="tbl-rp-month"></div>
+      </div>
+    </section>
+
+    <!-- ---------- 客户管理 ---------- -->
+    <section class="page" id="page-clients">
+      <div class="note"><b>往来客户档案：</b>集中维护客户与供应商信息及开票资料。客户名称在采购/销售单据录入时可直接选择；交易统计自动从台账汇总。</div>
+      <div class="toolbar">
+        <input id="cf-kw" placeholder="搜索客户名称/联系人/电话…" oninput="renderClients()">
+        <select id="cf-cat" onchange="renderClients()"><option value="">全部类别</option><option>客户</option><option>供应商</option><option>客户+供应商</option></select>
+        <button class="btn primary sm" onclick="openClientForm()">＋ 新增客户</button>
+        <span class="spacer"></span><span class="count-info" id="clientCount"></span>
+      </div>
+      <div class="tbl-wrap" id="tbl-clients"></div>
+    </section>
+
+    <!-- ---------- 进销台账 ---------- -->
+    <section class="page" id="page-ledger">
+      <div class="note"><b>口径说明：</b>合同吨位为约定数量，实际吨位为实际收发数量（留空默认同合同）；<b>结算金额 = 实际吨位 × 单价</b>，付款与开票均以结算金额为准；未付金额 = 结算金额 − 已付金额；未开票金额 = 已付金额 − 已开票金额。</div>
+      <div class="toolbar">
+        <input id="f-kw" placeholder="搜索单据/单位/商品/合同…" oninput="renderLedger()">
+        <select id="f-type" onchange="renderLedger()"><option value="">全部类型</option><option>销售</option><option>采购</option></select>
+        <select id="f-pay" onchange="renderLedger()"><option value="">全部状态</option><option>已结清</option><option>部分结清</option><option>未结清</option></select>
+        <span class="spacer"></span><span class="count-info" id="ledgerCount"></span>
+      </div>
+      <div class="tbl-wrap" id="tbl-ledger"></div>
+    </section>
+
+    <!-- ---------- 合同制作 ---------- -->
+    <section class="page" id="page-contractMake">
+      <div class="note"><b>合同制作：</b>在这里制作并保存合同（字段参照铁合金 SF 合同模板）。「需方」可从客户档案中搜索选择，选择后自动带入开户行、账号、税号、地址与联系人。合同可标注筛选项目；在「销售管理」新增单据时选择合同，即可自动同步产品名称、规格、粒度、单价、吨位等到销售单。合同编号按签订日期自动生成，可手动修改。</div>
+      <div class="toolbar">
+        <button class="btn primary" onclick="openNewContract()">＋ 新增合同</button>
+        <button class="btn" onclick="document.getElementById('cm-upload-file').click()" title="上传 PDF / Word / Excel（WPS 兼容），自动提取合同要素并带入">上传合同</button>
+        <input type="file" id="cm-upload-file" accept=".pdf,.doc,.docx,.wps,.wpt,.xls,.xlsx,.xlsm,.et,.ett,.csv,.png,.jpg,.jpeg,.webp,.bmp,.gif" style="display:none" onchange="uploadContractDoc(this)">
+        <button class="btn" onclick="openTemplateManager('contract')" title="查看、上传、下载与删除合同模板">合同模板</button>
+        <button class="btn" onclick="location.href='./assets/铁合金SF合同模板.xlsx'" title="下载平台内置源文件模板">下载源模板</button>
+        <button class="btn" onclick="navigate('weigh')" title="过磅单录入已拆分为独立功能">去开过磅单 →</button>
+        <input id="cm-kw" placeholder="搜索合同编号/需方/产品…" oninput="renderContractMake()">
+        <select id="cmf-product" onchange="renderContractMake()"><option value="">全部产品</option></select>
+        <select id="cmf-spec" onchange="renderContractMake()"><option value="">全部规格</option></select>
+        <select id="cmf-gran" onchange="renderContractMake()"><option value="">全部粒度</option></select>
+        <select id="cmf-party" onchange="renderContractMake()"><option value="">全部需方</option></select>
+        <span class="spacer"></span><span class="count-info" id="contractMakeCount"></span>
+      </div>
+      <div class="tbl-wrap" id="tbl-contractMake"></div>
+    </section>
+
+    <!-- ---------- 过磅管理 ---------- -->
+    <section class="page" id="page-weigh">
+      <div class="note"><b>过磅管理：</b>出库过磅单独立录入，支持新增、保存、查看、编辑与打印；可从合同「开磅单」带入合同编号、客户与货物品名，磅单与合同保持关联，便于核对发货吨位。</div>
+      <div class="toolbar">
+        <button class="btn primary" onclick="openNewWeigh()">＋ 新增过磅单</button>
+        <button class="btn" onclick="weighFromContract()" title="从已有合同带入信息（可保持关联）">从合同开磅</button>
+        <button class="btn" onclick="openTemplateManager('weigh')" title="查看、上传、下载过磅单模板">过磅单模板</button>
+        <input id="ws-kw" placeholder="搜索磅单编号/客户/产品/车号…" oninput="renderWeigh()">
+        <select id="wsf-party" onchange="renderWeigh()"><option value="">全部客户</option></select>
+        <span class="spacer"></span><span class="count-info" id="weighCount"></span>
+      </div>
+      <div class="tbl-wrap" id="tbl-weigh"></div>
+    </section>
+
+    <!-- ---------- 合同履约 ---------- -->
+    <section class="page" id="page-contract">
+      <div class="note"><b>合同履约看板：</b>按合同编号汇总采购/销售单据，展示合同金额、已发货/已到货吨位、已收付款与履约进度。未填合同编号的单据归入「未关联合同」。</div>
+      <div class="toolbar">
+        <input id="ct-kw" placeholder="搜索合同编号/往来单位…" oninput="renderContracts()">
+        <select id="ct-type" onchange="renderContracts()"><option value="">全部类型</option><option value="销售">销售合同</option><option value="采购">采购合同</option></select>
+        <span class="spacer"></span><span class="count-info" id="contractCount"></span>
+      </div>
+      <div class="tbl-wrap" id="tbl-contract"></div>
+    </section>
+
+    <!-- ---------- 发票记录 ---------- -->
+    <section class="page" id="page-invoice">
+      <div class="note"><b>发票登记：</b>从采购/销售订单中选择单据登记发票；区分销项/进项、待开票/已开票/已收票并支持税率。<b>结算与开票以实际吨位为准：</b>结算金额 = 实际吨位 × 单价，未开金额 = 结算金额 − 已开金额。销项发票保存后自动累加订单「已开票金额」。</div>
+      <div class="toolbar">
+        <button class="btn primary sm" onclick="openInvoiceForm()">＋ 新增发票</button>
+        <input id="if-kw" placeholder="搜索单位/单据/发票号…" oninput="renderInvoice()">
+        <select id="if-dir" onchange="renderInvoice()"><option value="">全部方向</option><option value="out">销项</option><option value="in">进项</option></select>
+        <span class="spacer"></span><span class="count-info" id="invoiceCount"></span>
+      </div>
+      <div class="tbl-wrap" id="tbl-invoice"></div>
+    </section>
+
+    <!-- ---------- 利润测算 ---------- -->
+    <section class="page" id="page-profit">
+      <div class="card" style="margin-bottom:18px">
+        <h3>测算假设 <small>修改输入框，结果自动更新</small></h3>
+        <div class="setting-row">
+          <div><label>增值税税率</label><input type="number" id="set-tax" step="0.01" min="0" max="1" value="0.13" oninput="renderProfit()"></div>
+          <div><label>销售费用率</label><input type="number" id="set-sell" step="0.01" min="0" max="1" value="0.03" oninput="renderProfit()"></div>
+          <div><label>管理费用率</label><input type="number" id="set-mgmt" step="0.01" min="0" max="1" value="0.02" oninput="renderProfit()"></div>
+          <div><label>其他固定费用（元）</label><input type="number" id="set-other" step="1" min="0" value="0" oninput="renderProfit()"></div>
+        </div>
+      </div>
+      <div class="profit-box" id="profitBox"></div>
+      <div class="card" style="margin-top:18px">
+        <h3>计算口径</h3>
+        <div class="note" style="margin-bottom:0">销售收入（不含税）= 销售含税总额 ÷ (1 + 税率)；销售成本（不含税）= 采购含税总额 ÷ (1 + 税率)。毛利 = 收入 − 成本；净利润 = 毛利 − 销售费用 − 管理费用 − 其他费用；净利率 = 净利润 ÷ 销售收入。</div>
+      </div>
+    </section>
+
+    <!-- ---------- 数据管理 ---------- -->
+    <section class="page" id="page-data">
+      <div class="card" style="max-width:860px">
+        <h3>数据管理 <small>服务器存储 · 账号隔离 · 导入导出 · 原始数据保留</small></h3>
+        <div class="note"><b>数据存储：</b>本平台为空白初始账套，客户、产品、单据、合同与发票均为空。用 <b>WorkBuddy 登录</b>时账套存在云端（仅本人账号可见、跨设备同步）；用 <b>xiawei 账号登录</b>时账套保存在本应用独立目录、仅该账号可访问。每次改动自动保存到当前通道，互不覆盖。</div>
+        <div class="note" style="border-left-color:var(--blue)"><b>修改密码：</b>仅「本机账号」需要在此修改，修改后下次登录需使用新密码。WorkBuddy 账号的密码由 WorkBuddy 统一管理，不在此处修改。</div>
+        <div class="actions" style="gap:12px;margin-bottom:10px">
+          <button class="btn" id="btnChangePwd" onclick="openPasswordForm()">修改登录密码</button>
+        </div>
+        <div class="actions" style="gap:12px">
+          <button class="btn primary" onclick="exportJSON()">导出备份（JSON）</button>
+          <button class="btn" onclick="document.getElementById('importFile').click()">导入数据（JSON）</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+          <button class="btn" onclick="resetToOriginal()">恢复原始数据</button>
+          <button class="btn danger" onclick="clearAll()">🗑 清空全部数据</button>
+        </div>
+        <p class="copy-hint" id="dataInfo"></p>
+        <p class="copy-hint" id="cloudMirrorInfo" style="margin-top:6px"></p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ============ 合同生成表单 ============ -->
+<div class="mask" id="contractMask">
+  <div class="modal" style="width:min(720px,100%)">
+    <div class="modal-head"><h3>生成购销合同（铁合金 SF 模板）</h3><button class="x" onclick="closeModal('contractMask')">×</button></div>
+    <div class="form" id="contractForm">
+      <input type="hidden" id="c-recordId">
+      <div class="field"><label>合同编号（自动生成）</label><input id="c-no" placeholder="XW-YYYYMMDD"></div>
+      <div class="field"><label>签订日期</label><input type="date" id="c-date" onchange="onContractDateChange()"></div>
+      <div class="field"><label>供方</label><input id="c-supplier" readonly class="calc-auto"></div>
+      <div class="field"><label>需方（客户）*</label><input id="c-buyer" placeholder="需方公司名称"></div>
+      <div class="field"><label>产品名称</label><select id="c-product">
+        <option>硅铁</option><option>硅锰</option><option>煤质增碳剂</option><option>低氮增碳剂</option>
+      </select></div>
+      <div class="field"><label>规格型号</label><input id="c-spec" placeholder="如 硅粒 / 硅粉"></div>
+      <div class="field"><label>合同数量（吨）</label><input type="number" id="c-qty" step="0.001" min="0" oninput="calcContract()"></div>
+      <div class="field"><label>单价（元/吨）</label><input type="number" id="c-price" step="0.01" min="0" oninput="calcContract()"></div>
+      <div class="field"><label>合同金额（自动）</label><input id="c-amount" readonly style="background:#f2f2f2"></div>
+      <div class="field"><label>需方开户行</label><input id="c-bank" placeholder="需方开户银行"></div>
+      <div class="field"><label>需方银行账号</label><input id="c-bankno" placeholder="需方账号"></div>
+      <div class="field"><label>需方税号</label><input id="c-taxno" placeholder="统一社会信用代码"></div>
+      <div class="field"><label>需方地址</label><input id="c-address" placeholder="单位地址"></div>
+      <div class="field"><label>需方法人/代表</label><input id="c-contact" placeholder="法人代表或联系人"></div>
+      <div class="field full"><label>货物说明</label><textarea id="c-goods" rows="2" placeholder="选填，将写入合同货物说明栏"></textarea></div>
+      <div class="field full"><div class="calc-tip" id="c-tip">合同编号按签订日期自动生成，可手动修改。生成的 Excel 保留原模板全部格式与公式。</div></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('contractMask')">取消</button>
+      <button class="btn primary" onclick="generateContractFile(event)">生成并下载 Excel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 新增合同（模板化录入 + 标准格式预览） ============ -->
+<div class="mask" id="contractNewMask">
+  <div class="modal nc-modal">
+    <div class="modal-head">
+      <h3 id="nc-title">新增合同</h3>
+      <button class="x" onclick="closeModal('contractNewMask')">×</button>
+    </div>
+    <div class="nc-body">
+      <div class="nc-left">
+        <div class="nc-topbar">
+          <div class="nc-field wide" id="nc-link-wrap" style="display:none">
+            <label>关联合同</label>
+            <div class="nc-inline">
+              <select id="nc-link-contract" onchange="onLinkContractChange()"></select>
+              <button type="button" class="btn sm" onclick="refreshLinkContractOptions()" title="重新读取合同列表">刷新</button>
+            </div>
+            <div class="calc-tip" id="nc-link-tip">选择合同后自动带入合同编号、客户、货物品名与规格；也可直接在下方手动输入编号</div>
+          </div>
+          <div class="nc-field wide">
+            <label>合同模板</label>
+            <div class="nc-inline">
+              <select id="nc-template" onchange="onNewTemplateChange()"></select>
+              <button type="button" class="btn sm" onclick="document.getElementById('nc-template-file').click()">上传模板</button>
+              <input type="file" id="nc-template-file" accept=".xlsx" style="display:none" onchange="uploadNewTemplate(this)">
+            </div>
+            <div class="calc-tip" id="nc-tpl-tip"></div>
+          </div>
+          <div class="nc-field" id="nc-prefix-wrap">
+            <label>编号前缀</label>
+            <input id="nc-prefix" list="nc-prefix-list" autocomplete="off" placeholder="如 XW，可手动输入" oninput="onNewPrefixInput()">
+            <datalist id="nc-prefix-list"></datalist>
+          </div>
+          <div class="nc-field">
+            <label>签订日期</label>
+            <input type="date" id="nc-date" onchange="regenNewNo()">
+          </div>
+          <div class="nc-field">
+            <label id="nc-no-label">合同编号 *</label>
+            <div class="nc-inline">
+              <input id="nc-no" placeholder="XW-YYYYMMDD-01" oninput="onNewNoInput()">
+              <button type="button" class="btn sm" id="nc-regen-btn" onclick="regenNewNo()">重新生成</button>
+            </div>
+            <div class="calc-tip" id="nc-no-tip">按规则自动生成，可手动修改；保存时自动校验唯一性</div>
+          </div>
+        </div>
+        <div id="nc-fields"></div>
+        <div class="nc-extra">
+          <div class="field"><label>筛选项目（标签）</label><input id="nc-tags" placeholder="逗号分隔，如 重点客户,现款"></div>
+          <div class="field" id="nc-attach-wrap"><label>合同原件（选填）</label><input type="file" id="nc-attach" accept=".pdf,.doc,.docx,.wps,.wpt,.xls,.xlsx,.xlsm,.et,.ett,.csv,.png,.jpg,.jpeg,.webp,.bmp,.gif" onchange="onNewAttach(this)"><div class="calc-tip" id="nc-attach-tip">支持 PDF / Word / Excel（WPS 兼容），≤5MB；保存后可在列表点「原件」查看正文</div></div>
+          <div class="field full" id="nc-note-wrap"><label>备注</label><textarea id="nc-note" rows="2"></textarea></div>
+        </div>
+      </div>
+      <div class="nc-right">
+        <div class="nc-preview-head">标准格式预览（A4）
+          <span class="nc-paper-legend"><i class="dot"></i>蓝框＝可修改字段，点击可直接定位</span>
+        </div>
+        <div class="nc-paper" id="nc-paper"></div>
+      </div>
+    </div>
+    <div class="modal-foot nc-foot">
+      <span class="nc-status" id="nc-status"></span>
+      <button class="btn" onclick="downloadNewTemplate()">下载模板</button>
+      <button class="btn" onclick="printNewContract()">导出 PDF</button>
+      <button class="btn" onclick="exportNewContractXlsx()">导出 Excel</button>
+      <button class="btn primary" id="nc-save-btn" onclick="saveNewContract()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 模板管理 ============ -->
+<div class="mask" id="templateManagerMask">
+  <div class="modal" style="width:min(900px,100%)">
+    <div class="modal-head"><h3 id="tm-title">合同模板管理</h3><button class="x" onclick="closeModal('templateManagerMask')">×</button></div>
+    <div class="tm-body">
+      <div class="tm-tabs">
+        <button type="button" id="tm-tab-contract" class="active" onclick="switchTemplateTab('contract')">合同模板</button>
+        <button type="button" id="tm-tab-weigh" onclick="switchTemplateTab('weigh')">过磅单模板</button>
+      </div>
+      <div class="tm-toolbar">
+        <button class="btn primary sm" onclick="document.getElementById('tm-file').click()"><span id="tm-upload-label">＋ 上传合同模板</span></button>
+        <input type="file" id="tm-file" accept=".xlsx" style="display:none" onchange="uploadTemplateFromManager(this)">
+        <span class="calc-tip">上传 XLSX 后自动解析为可复用字段；内置模板不可删除</span>
+      </div>
+      <div class="tm-rule" id="tm-rule-box">
+        <b>编号规则</b>
+        <label>前缀（逗号分隔）<input id="tm-prefixes" placeholder="XW"></label>
+        <label>序号位数<input type="number" id="tm-seqlen" min="1" max="6"></label>
+        <label>分隔符<input id="tm-sep" maxlength="2"></label>
+        <button class="btn sm primary" onclick="saveNumberRule()">保存规则</button>
+      </div>
+      <div class="tbl-wrap" id="tm-list"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('templateManagerMask')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 单据表单 ============ -->
+<div class="mask" id="mask">
+  <div class="modal">
+    <div class="modal-head"><h3 id="formTitle">新增记录</h3><button class="x" onclick="closeModal('mask')">×</button></div>
+    <div class="form" id="recordForm"></div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('mask')">取消</button>
+      <button class="btn primary" onclick="saveRecordForm()">保存记录</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 商品表单 ============ -->
+<div class="mask" id="productMask">
+  <div class="modal" style="width:min(560px,100%)">
+    <div class="modal-head"><h3 id="productFormTitle">新增商品</h3><button class="x" onclick="closeModal('productMask')">×</button></div>
+    <div class="form" id="productForm"></div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('productMask')">取消</button>
+      <button class="btn primary" onclick="saveProductForm()">保存商品</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 客户表单 ============ -->
+<div class="mask" id="clientMask">
+  <div class="modal" style="width:min(620px,100%)">
+    <div class="modal-head"><h3 id="clientFormTitle">新增客户</h3><button class="x" onclick="closeModal('clientMask')">×</button></div>
+    <div class="form" id="clientForm"></div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('clientMask')">取消</button>
+      <button class="btn primary" onclick="saveClientForm()">保存客户</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 发票表单 ============ -->
+<div class="mask" id="invoiceMask">
+  <div class="modal" style="width:min(560px,100%)">
+    <div class="modal-head"><h3>新增发票</h3><button class="x" onclick="closeModal('invoiceMask')">×</button></div>
+    <div class="form" id="invoiceForm"></div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('invoiceMask')">取消</button>
+      <button class="btn primary" onclick="saveInvoiceForm()">登记发票</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 修改密码 ============ -->
+<div class="mask" id="passwordMask">
+  <div class="modal" style="width:min(440px,100%)">
+    <div class="modal-head"><h3>修改登录密码</h3><button class="x" onclick="closeModal('passwordMask')">×</button></div>
+    <div class="form" style="grid-template-columns:1fr">
+      <div class="field"><label>原密码</label><input type="password" id="pwd-old"></div>
+      <div class="field"><label>新密码（至少 6 位）</label><input type="password" id="pwd-new"></div>
+      <div class="field"><label>确认新密码</label><input type="password" id="pwd-new2"></div>
+      <div id="pwd-error" class="login-error"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('passwordMask')">取消</button>
+      <button class="btn primary" onclick="savePassword()">确认修改</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 合同详情面板（右侧固定抽屉） ============ -->
+<div class="detail-mask" id="detailMask" style="display:none">
+  <aside class="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="detail-head">
+      <div class="detail-head-txt">
+        <h3 id="detailTitle">合同详情</h3>
+        <p class="detail-sub" id="detailSub"></p>
+      </div>
+      <button class="x" type="button" onclick="closeDetailPanel()" aria-label="关闭详情">×</button>
+    </div>
+    <div class="detail-body" id="detailBody"></div>
+    <div class="detail-foot">
+      <span class="detail-foot-tip">文件支持 PDF / Word / Excel（WPS 兼容），单个不超过 3MB</span>
+      <button class="btn" type="button" onclick="closeDetailPanel()">关闭</button>
+    </div>
+  </aside>
+</div>
+<input type="file" id="docFileInput" accept=".pdf,.doc,.docx,.wps,.wpt,.xls,.xlsx,.xlsm,.et,.ett,.csv,.png,.jpg,.jpeg,.webp,.bmp,.gif" style="display:none" onchange="onDocFileChange(this)">
+
+<div class="toast" id="toast"></div>
+
+<script src="js/product-taxonomy.js?v=20261210b"></script>
+<script src="js/ui-kit.js?v=20261210b"></script>
+<script src="js/data.js?v=20261210b"></script>
+<script src="js/contract-template.js?v=20261210b"></script>
+<script src="js/contract-kit/template.js?v=20261210b"></script>
+<script src="js/contract-kit/numbering.js?v=20261210b"></script>
+<script src="js/contract-kit/forms.js?v=20261210b"></script>
+<script src="js/contract-kit/export.js?v=20261210b"></script>
+<script src="js/contract-kit/link.js?v=20261210b"></script>
+<script src="js/app.js?v=20261210b"></script>
+</body>
+</html>

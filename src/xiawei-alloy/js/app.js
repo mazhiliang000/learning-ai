@@ -99,7 +99,10 @@
      - 本地账号登录后走 /api/data 本地通道，数据落盘 data/appdata.json，
        与云端通道（WorkBuddy / 手机验证码）并存且互不覆盖。 */
   var LOCAL_SESSION = null;
-  function isLocalMode() { return !!(LOCAL_SESSION && !cloudSession); }
+  var boundUnified = false;
+  /* 20261210a：统一账套通道。本机账号、以及绑定成功的云端账号，都走服务端 /api/data。
+     boundUnified 在 enterApp 中绑定成功后置位。未绑定的云端账号仍走 wk_state 原通道。 */
+  function isLocalMode() { return !!(LOCAL_SESSION && !cloudSession) || !!boundUnified; }
 
   function publishedUrl() {
     var cfg = window.WB_CLOUD_CONFIG || {};
@@ -546,18 +549,41 @@
     $('loginScreen').style.display = 'none';
     $('appRoot').style.display = 'flex';
     updateUserBadge();
-    return loadData().then(function () {
+    /* 20261210a 统一账套：云端账号先用 access_token 向服务端换取本机 session，
+       之后数据读写走 /api/data（服务端统一账套 + 云端镜像）。
+       绑定失败时降级为原 wk_state 云端通道，不影响账号登录本身。 */
+    var token = session && (session.accessToken || session.access_token);
+    return bindUnifiedSession(token).then(function (bound) {
+      if (bound) return loadData();
+      return loadData();
+    }).then(function () {
       hideCloudLoading();
       navigate(state.page || 'dash');
-      toast('登录成功，云端数据已就绪');
+      toast(boundUnified ? '登录成功，数据已同步至统一账套' : '登录成功，云端数据已就绪');
     }).catch(function () {
       /* 读取失败已在 loadData 内回到登录页并提示，这里只吞掉拒绝，避免未处理异常 */
     });
+  }
+
+  function bindUnifiedSession(token) {
+    boundUnified = false;
+    if (!token) return Promise.resolve(false);
+    return fetch('/api/unified-bind', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accessToken: token })
+    }).then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (res) {
+        if (res && res.ok) { boundUnified = true; return true; }
+        return false;
+      })
+      .catch(function () { return false; });
   }
   function doLogout() {
     if (TRIAL) { exitTrialMode(); return; }
     /* 退出后回到登录页自己选通道，避免下次启动被上次选择直接带进某个账套 */
     setChannelPref('');
+    boundUnified = false;
     if (cloudSession) {
       /* 云端会话退出时一并清掉本机账号 cookie，避免「刚退出又被本机通道自动带进应用」 */
       try { fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
@@ -3400,12 +3426,25 @@
   /* ---------------- 数据管理 ---------------- */
   function renderDataPage() {
     var d = state.data;
-    var channel = isLocalMode() ? '本机账套（data/appdata.json）'
+    var channel = isLocalMode() ? '统一账套（服务端 data/appdata.json + 云端 xiawei_unified_state 自动镜像）'
       : (cloudSession ? '云端账套（WorkBuddy 云数据库，跨设备同步）' : '试用/本机浏览器');
     $('dataInfo').textContent = '当前数据：' + d.clients.length + ' 家客户 / ' + d.records.length + ' 笔单据 / ' + d.products.length + ' 种商品 / ' + d.invoices.length + ' 张发票 / ' + (d.contracts || []).length + ' 份合同与磅单。存储通道：' + channel + '。原始数据快照保存时间：' + (d.savedAt || '—');
     /* 修改密码只对「本机账号」有效；云账号的密码由 WorkBuddy 统一管理 */
     var pwdBtn = $('btnChangePwd');
-    if (pwdBtn) pwdBtn.style.display = isLocalMode() ? '' : 'none';
+    if (pwdBtn) pwdBtn.style.display = (LOCAL_SESSION && !cloudSession) ? '' : 'none';
+    /* 异步拉取云端镜像状态，展示自动保存结果 */
+    if (isLocalMode()) {
+      fetch('/api/cloud/status', { credentials: 'same-origin' })
+        .then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (s) {
+          var info = $('cloudMirrorInfo');
+          if (!info || !s || !s.ok) return;
+          var txt = '云端自动镜像：' + (s.lastOk === true ? '正常' : (s.lastOk === false ? '异常' : '待首次保存'))
+            + '（第 ' + (s.revision || 0) + ' 版' + (s.lastAt ? '，' + new Date(s.lastAt).toLocaleTimeString('zh-CN') : '') + '）';
+          info.textContent = txt;
+          info.style.color = s.lastOk === false ? 'var(--red, #c0392b)' : 'var(--green, #2e7d32)';
+        }).catch(function () {});
+    }
   }
   /* ---------------- 合同生成（基于铁合金 SF 模板） ---------------- */
   function contractNoByDate(dateStr) {
