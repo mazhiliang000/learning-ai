@@ -33,12 +33,19 @@ function cleanText(s) {
 
 function finish(text, format, note) {
   let t = cleanText(text);
-  if (t.length > MAX_TEXT) t = t.slice(0, MAX_TEXT) + '\n…（内容过长，已截断）';
+  let truncated = false;
+  if (t.length > MAX_TEXT) {
+    t = t.slice(0, MAX_TEXT) + '\n…（内容过长，已截断）';
+    truncated = true;
+  }
+  const base = note || '';
+  const cutNote = '正文过长已截断，可能有内容遗漏，请对照原件核对';
   return {
     text: t,
     chars: t.replace(/\s/g, '').length,
     format: format,
-    note: note || ''
+    note: truncated ? (base ? base + '；' + cutNote : cutNote) : base,
+    truncated: truncated
   };
 }
 
@@ -884,7 +891,13 @@ function halfWidth(s) {
 }
 
 /* Windows OCR 会在每个汉字后加空格，并把编号里的分隔符读成「· / 、 / ．」。
-   这里只做无损归并；空白类均排除换行，避免把不同行合并导致行首锚点失效。 */
+   这里只做无损归并；空白类均排除换行，避免把不同行合并导致行首锚点失效。
+
+   20261210 增补两条针对 Windows OCR 的归并（缺一即产生错误业务数据）：
+   1) 连字符「-」被读成中文「一」：仅在两侧都是 ASCII 字母数字时还原，
+      因此「统一」「第一」等真实中文不受影响；数字区间 3一5 还原为 3-5 亦符合原意。
+   2) 千分位「5 ， 900」被插入空格：仅当逗号后恰为 3 位数字时合并，
+      避免把「35，900」这类两个独立数字误拼。 */
 function normalizeOcrSpacing(s) {
   const G = '[ \\t\\u00a0\\u3000]';
   return String(s == null ? '' : s)
@@ -892,6 +905,8 @@ function normalizeOcrSpacing(s) {
     .replace(new RegExp('([\\u4e00-\\u9fff])' + G + '*([：:，,。；;）)])' + G + '*', 'g'), '$1$2')
     .replace(new RegExp('([：:，,。；;（(])' + G + '+(?=[\\u4e00-\\u9fff])', 'g'), '$1')
     .replace(new RegExp('([A-Za-z0-9])' + G + '*[·．、]' + G + '*(?=[A-Za-z0-9])', 'g'), '$1-')
+    .replace(new RegExp('([A-Za-z0-9])' + G + '*\\u4e00' + G + '*(?=[A-Za-z0-9])', 'g'), '$1-')
+    .replace(new RegExp('(\\d)' + G + '*[，,]' + G + '*(?=\\d{3}(?!\\d))', 'g'), '$1,')
     .replace(new RegExp('([A-Za-z0-9])' + G + '+([A-Za-z0-9])', 'g'), '$1$2');
 }
 
@@ -908,7 +923,41 @@ function numClean(s) {
   return isFinite(n) ? n : 0;
 }
 
+/* OCR 痕迹修复：只处理两类会改变数值的失真，不做其他归并。
+   与 normalizeOcrSpacing 的区别：后者含「汉字间空格合并」等版式归并，
+   只适合 OCR 原始输出；这里供 extractContractFields 直接调用，
+   因此对来自 PDF 文本层、Word、Excel 的正常文本必须零影响。
+
+   1) 连字符「-」被 OCR 读成中文「一」：仅当两侧都是 ASCII 字母数字时还原。
+      「统一」「第一」「合金」等真实中文两侧不是 ASCII，故不受影响。
+   2) 千分位「5 ， 900」被插入空格：仅当逗号后恰为 3 位数字时合并，
+      「35，900」这类两数并列不会被误拼。 */
+function repairOcrArtifacts(s) {
+  const G = '[ \\t\\u00a0\\u3000]';
+  return String(s == null ? '' : s)
+    .replace(new RegExp('([A-Za-z0-9])' + G + '*\\u4e00' + G + '*(?=[A-Za-z0-9])', 'g'), '$1-')
+    .replace(new RegExp('(\\d)' + G + '*[，,]' + G + '*(?=\\d{3}(?!\\d))', 'g'), '$1,');
+}
+
+/* 最长公共子序列长度：用于判定 OCR 拆字后的公司名是否仍指向本公司 */
+function lcsLen(a, b) {
+  var x = String(a || ''), y = String(b || '');
+  var n = x.length, m = y.length;
+  if (!n || !m) return 0;
+  var prev = new Array(m + 1).fill(0), cur = new Array(m + 1).fill(0);
+  for (var i = 1; i <= n; i++) {
+    for (var j = 1; j <= m; j++) {
+      cur[j] = x.charAt(i - 1) === y.charAt(j - 1) ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]);
+    }
+    var tmp = prev; prev = cur; cur = tmp;
+    for (var k = 0; k <= m; k++) cur[k] = 0;
+  }
+  return prev[m];
+}
+
 function extractContractFields(text) {
+  /* 先修复 OCR 数值/编号失真，再进入既有解析链，保证两条入口口径一致 */
+  text = repairOcrArtifacts(text);
   /* 本公司固定为供方；兜底识别时用来排除「自己」 */
   var ISSUER_NAME = '宁夏纬坤寰宸工贸有限公司';
   /* OCR 漏字（如「工有限公司」少一个「贸」）时也要把本公司排除，避免误代入往来单位 */
@@ -916,15 +965,22 @@ function extractContractFields(text) {
     var s = String(v || '').replace(/\s/g, '');
     if (!s) return false;
     if (s === ISSUER_NAME || ISSUER_NAME.indexOf(s) >= 0 || s.indexOf(ISSUER_NAME) >= 0) return true;
-    if (Math.abs(s.length - ISSUER_NAME.length) > 1) return false;
-    var i = 0, miss = 0;
-    for (var j = 0; j < ISSUER_NAME.length && i < s.length; j++) {
-      if (ISSUER_NAME.charAt(j) === s.charAt(i)) i++;
-      else miss++;
+    /* 严格比对：长度差 ≤ 1 且最多差一个字（OCR 漏字，如「工有限公司」少一个「贸」） */
+    if (Math.abs(s.length - ISSUER_NAME.length) <= 1) {
+      var i = 0, miss = 0;
+      for (var j = 0; j < ISSUER_NAME.length && i < s.length; j++) {
+        if (ISSUER_NAME.charAt(j) === s.charAt(i)) i++;
+        else miss++;
+      }
+      if (miss + (s.length - i) <= 1) return true;
     }
-    return miss + (s.length - i) <= 1;
-  }
-  /* 保留换行：字段取值不得跨行；同一行内的多个「标签：值」由 cutValue 切断 */
+    /* 20261210：OCR 还会把字拆成异体串（如「有限公司」→「有阝艮公司」），
+       严格比对必然失败，但字符顺序高度重合。要求含「公司」且长度差 ≤ 6，
+       再按最长公共子序列比例判定，避免把本公司误当成往来单位写进台账。 */
+    if (s.indexOf('公司') < 0) return false;
+    if (Math.abs(s.length - ISSUER_NAME.length) > 6) return false;
+    return lcsLen(s, ISSUER_NAME) >= Math.ceil(ISSUER_NAME.length * 0.7);
+  }  /* 保留换行：字段取值不得跨行；同一行内的多个「标签：值」由 cutValue 切断 */
   var src = flatText(text);
   var fields = {};
   var hits = [];
@@ -1066,11 +1122,36 @@ function extractContractFields(text) {
   }
   var tp = tablePick();
 
+  /* 20261210：OCR 拆行版式下「标签行 + 下一行」可能取到下一个标签本身
+     （实测「货物名称」下一行被读成「规格型号」，粒度被读成表头「数量（吨）单价（元/吨）」）。
+     任何字段值若整体就是标签词或含单位括注，一律判为无效，留空由人工补填，
+     绝不写入台账。 */
+  var LABEL_ONLY = /^(?:产品名称|货物名称|商品名称|物料名称|品名|规格型号|规格|型号|粒度|粒径|数量|吨位|合同数量|供货数量|采购数量|合计数量|单价|价格|含税单价|金额|总价|合同金额|合计|备注|签订日期|签订时间|签约日期|签署日期|签订地点|签约地点|合同编号|合同编码|协议编号|合同号|采购单号|订单号|编号|供方|需方|卖方|买方|供货方|购货方|供应商|采购单位|购货单位|客户|甲方|乙方|开户行|开户银行|收款银行|账号|帐号|银行账号|银行帐号|税号|纳税人识别号|统一社会信用代码|地址|注册地址|通讯地址|住所|联系人|委托代理人|经办人|电话)$/;
+  function looksLikeLabel(v) {
+    var s = String(v == null ? '' : v).replace(/[\s\u3000（）()：:]/g, '');
+    if (!s) return false;
+    if (LABEL_ONLY.test(s)) return true;
+    /* 「数量（吨）单价（元/吨）」这类多标签连读：含两个以上标签词即判为表头 */
+    var hits = (s.match(/(?:产品名称|货物名称|规格型号|规格|粒度|数量|吨位|单价|金额|合计)/g) || []).length;
+    if (hits >= 2) return true;
+    /* 单个标签 + 单位括注（如「数量（吨）」「单价（元/吨）」）：
+       去掉标签词与计量单位后若无实质内容，仍是表头而非字段值 */
+    if (hits >= 1) {
+      var rest = s
+        .replace(/(?:产品名称|货物名称|商品名称|物料名称|品名|规格型号|规格|型号|粒度|粒径|数量|吨位|合同数量|供货数量|采购数量|合计数量|单价|价格|含税单价|金额|总价|合同金额|合计)/g, '')
+        .replace(/[吨元公斤克\/／]/g, '');
+      if (!rest) return true;
+    }
+    return false;
+  }
+  function notLabel(v) { return looksLikeLabel(v) ? '' : v; }
+
   var productVal = (tp && tp.product) || pick([
     /(?:产品名称|货物名称|品名|商品名称)[\s：:]*([^\n，,；;]{1,20})/
   ]);
   /* 标题行「一、产品名称、规格、数量…」会被误取，过滤以顿号/逗号开头或本身是标签的值 */
   if (productVal && (/^[、，,]/.test(productVal) || /^(规格|型号|数量|单价|金额)/.test(productVal))) productVal = '';
+  productVal = notLabel(productVal);
   if (!productVal) {
     /* 表格 / 老合同常直接写「硅粉」「硅粒」：按关键词兜底，具体归类交给前端白名单映射 */
     var pm = src.match(/(低氮增碳剂|煤质增碳剂|增碳剂|硅铁|硅锰|硅粉|硅粒|硅块|硅渣)/);
@@ -1087,9 +1168,9 @@ function extractContractFields(text) {
   var specVal = (tp && tp.spec) || pick([
     /(?:规格型号|规格|型号)[\s：:]*([^\n，,；;]{1,30})/
   ]);
-  put('spec', validSpec(specVal), '规格');
+  put('spec', notLabel(validSpec(specVal)), '规格');
 
-  put('gran', pick([/(?:粒度|粒径)[\s：:]*([^\n，,；;]{1,20})/]), '粒度');
+  put('gran', notLabel(pick([/(?:粒度|粒径)[\s：:]*([^\n，,；;]{1,20})/])), '粒度');
 
   var q = (tp && tp.qty) || pick([
     /(?:数量|吨位|供货数量|合计数量)[\s：:（(]*([\d,，\.]+)\s*(?:吨|公吨|t\b)/,
@@ -1169,7 +1250,7 @@ function extractContractFields(text) {
     if (v && !/^(需方|乙方|供方|甲方|买方|卖方)/.test(v)) return v;
     return '';
   }
-  function fill(key, val, label) { if (!fields[key] && val) put(key, val, label); }
+  function fill(key, val, label) { if (!fields[key] && val) put(key, notLabel(val), label); }
   fill('no', kv(['采购合同编号', '合同编号', '合同编码', '协议编号', '采购单号', '订单号', '合同号', '编号'], '[A-Za-z0-9][A-Za-z0-9\\-_\\/.]{3,39}'), '合同编号');
   fill('date', cnDate(kv(['签订日期', '签订时间', '签约日期', '签署日期', '采购日期', '制单日期'], '[^\\n]{6,24}')), '签订日期');
   /* 公司名显式标签优先于第一遍的「取文中第一家公司」启发式：
@@ -1217,20 +1298,95 @@ function extractContractFields(text) {
     warn = '已读取正文，但未匹配到采购单关键字段（合同编号 / 往来单位 / 品类 / 规格 / 粒度 / 合同吨位 / 单价）';
   }
 
+  /* ---------- 20261210：扫描完整性核对（防遗漏 / 防错值） ----------
+     suspect：正文里出现了该字段的标签，却没取到值 —— 属于「可能遗漏」，必须提示人工补填；
+     checks ：需要人工核对的事项（遗漏、数值交叉校验不符），只提示不改值。 */
+  var LABEL_OF = { no: '合同编号', party: '往来单位', product: '品类', spec: '规格', gran: '粒度', qty: '合同吨位', price: '单价' };
+  var SRC_LABEL = {
+    no: ['合同编号', '合同编码', '协议编号', '合同号', '采购单号', '订单号'],
+    party: ['需方', '买方', '购货方', '客户', '采购单位', '购货单位', '供应商', '供货单位', '供方', '卖方'],
+    product: ['产品名称', '货物名称', '品名', '商品名称', '物料名称'],
+    spec: ['规格型号', '规格', '型号'],
+    gran: ['粒度', '粒径'],
+    qty: ['数量', '吨位', '合同数量', '供货数量', '采购数量'],
+    price: ['单价', '含税单价', '价格']
+  };
+  var checks = [];
+  var suspect = [];
+  RECORD_KEYS.forEach(function (k) {
+    if (unmatched.indexOf(k) < 0) return;
+    var has = SRC_LABEL[k].some(function (w) { return src.indexOf(w) >= 0; });
+    if (has) suspect.push(k);
+  });
+  if (suspect.length) {
+    checks.push({
+      level: 'warn',
+      msg: '正文出现「' + suspect.map(function (k) { return LABEL_OF[k]; }).join('、') +
+           '」字样但未取到值，可能遗漏，请对照原件补填'
+    });
+  }
+  /* 金额交叉校验：数量 × 单价 应与正文金额一致，偏差过大说明有漏位或错位 */
+  var amountVal = 0;
+  var am = src.match(/(?:合同金额|总金额|价税合计|金额|总价|合计)[^\d\n]{0,12}([\d,，．.]{3,14})/);
+  if (am) amountVal = numClean(am[1]);
+  if (fields.qty && fields.price && amountVal > 0) {
+    var calcAmt = Number(fields.qty) * Number(fields.price);
+    if (calcAmt > 0 && Math.abs(calcAmt - amountVal) / amountVal > 0.01) {
+      checks.push({
+        level: 'warn',
+        msg: '数量×单价（' + calcAmt.toFixed(2) + '）与正文金额（' + amountVal.toFixed(2) +
+             '）不一致，可能有漏位或错位，请核对'
+      });
+    }
+  }
+
   return {
     fields: fields, hits: hits, warn: warn, chars: raw.replace(/\s/g, '').length,
     matched: RECORD_KEYS.filter(function (k) { return unmatched.indexOf(k) < 0; }),
-    unmatched: unmatched
+    unmatched: unmatched,
+    suspect: suspect,
+    checks: checks,
+    amount: amountVal > 0 ? amountVal : 0
   };
 }
 
 /* ============================ 入口 ============================ */
+
+/* 图片魔数判定：按文件头而非扩展名，避免改名后的图片被当成纯文本读取二进制。
+   PNG / JPEG / GIF / BMP / WEBP(RIFF....WEBP)。 */
+function imageKind(buf) {
+  if (!buf || buf.length < 4) return '';
+  if (buf.length >= 8 && buf.slice(0, 8).toString('hex') === '89504e470d0a1a0a') return 'png';
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpeg';
+  if (buf.length >= 6 && /^GIF8[79]a$/.test(buf.slice(0, 6).toString('latin1'))) return 'gif';
+  if (buf[0] === 0x42 && buf[1] === 0x4d) return 'bmp';
+  if (buf.length >= 12 && buf.slice(0, 4).toString('latin1') === 'RIFF' &&
+      buf.slice(8, 12).toString('latin1') === 'WEBP') return 'webp';
+  return '';
+}
+
+/* 直接上传的图片：走 OCR 通道。
+   此前 parseDoc 没有图片分支，PNG/JPG 会落到「纯文本兜底」把二进制当文本读，
+   既识别不出字段，又会被编号兜底正则从乱码里凑出形如 "CW-go" 的假合同编号。 */
+function parseImage(buf, kind) {
+  const ocr = ocrImage(buf);
+  if (ocr) {
+    const engine = lastOcrEngine === 'tesseract' ? '云端中文 OCR' : 'Windows 内置中文 OCR';
+    return finish(normalizeOcrSpacing(ocr), 'image',
+      '图片已通过 ' + engine + ' 识别，请逐项核对识别结果');
+  }
+  return finish('', 'image',
+    '图片未能完成 OCR（本机 Windows 中文包或云端识别依赖均不可用）。请手工填写，或上传可复制文字的 PDF / Word / Excel 原件');
+}
 
 function parseDoc(buf, name) {
   if (!buf || !buf.length) return finish('', 'unknown', '文件为空');
   const ext = extOf(name);
   const four = buf.length >= 4 ? buf.readUInt32BE(0) : 0;
   const isSheet = /^(xlsx|xlsm|xlsb|xls|et|ett|csv)$/.test(ext);
+  /* 图片优先于一切文本兜底：图片的二进制内容绝不能当文本解析 */
+  const imgKind = imageKind(buf);
+  if (imgKind) return parseImage(buf, imgKind);
   if (buf.slice(0, 5).toString('latin1') === '%PDF-') return parsePdf(buf);
   /* WinZip 头：可能是 DOCX / XLSX / 新版 WPS(.et)，按内容再分流，避免把表格当 Word 解析 */
   if (four === 0x04034b50) {

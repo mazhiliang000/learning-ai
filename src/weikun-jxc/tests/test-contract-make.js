@@ -96,7 +96,8 @@ const sandbox = {
 sandbox.window = sandbox;
 vm.createContext(sandbox);
 for (const f of ['delContractMake','renderContractMake','applyContractToForm','useContractForSales',
-  'applyRecordContractFields','refreshRecordUploadVisibility']) {
+  'applyRecordContractFields','refreshRecordUploadVisibility',
+  'setSelectValue','fillRecordFromContract','onContractNoInput']) {
   vm.runInContext(extract(f), sandbox);
 }
 

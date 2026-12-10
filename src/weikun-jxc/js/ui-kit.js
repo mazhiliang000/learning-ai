@@ -46,7 +46,8 @@
         { id: 'f-selectContract', label: '关联合同（自动带入字段）', type: 'select',
           options: [{ value: '', label: '— 不关联合同 —' }], on: { onchange: 'applyContractToForm()' } },
         { id: 'f-contract', label: '合同编号（自动带入，可手改）', type: 'text',
-          placeholder: '选择或输入合同编号', list: 'contractList' },
+          placeholder: '选择或输入合同编号', list: 'contractList',
+          on: { oninput: 'onContractNoInput()', onchange: 'onContractNoInput()' } },
         { id: 'f-party', label: '往来单位', type: 'text', required: true,
           placeholder: '客户/供应商名称', list: 'partyList' },
         /* 名称按「品类/规格」配置：选项来自产品口径单一事实来源；

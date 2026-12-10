@@ -17,7 +17,7 @@ const docParse = require('./doc-parse');
 
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
-const SERVER_VERSION = '20261209j';
+const SERVER_VERSION = '20261210a';
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
@@ -496,17 +496,26 @@ async function onRequest(req, res) {
         const buf = Buffer.from(String(body.dataBase64), 'base64');
         const r = await docParse.parseDocAsync(buf, String(body.name || ''));
         const ex = docParse.extractContractFields(r.text);
+        /* 20261210：扫描完整性核对结果一并返回（正文截断 / 标签出现但未取值 / 数值交叉校验） */
+        const checks = Array.isArray(ex.checks) ? ex.checks.slice() : [];
+        if (r.truncated) {
+          checks.unshift({ level: 'warn', msg: '正文过长已截断，可能有内容遗漏，请对照原件核对' });
+        }
         return json(res, 200, {
           ok: true,
           text: r.text,
           chars: r.chars,
           format: r.format,
           note: r.note,
+          truncated: !!r.truncated,
           fields: ex.fields,
           hits: ex.hits,
           warn: ex.warn,
           matched: ex.matched,
-          unmatched: ex.unmatched
+          unmatched: ex.unmatched,
+          suspect: ex.suspect || [],
+          checks: checks,
+          amount: ex.amount || 0
         });
       } catch (e) {
         return json(res, 200, { ok: false, text: '', chars: 0, note: '解析失败：' + e.message, fields: {}, hits: [], warn: '' });

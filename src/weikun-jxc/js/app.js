@@ -1110,6 +1110,8 @@
     refreshRecordUploadVisibility();
     var upTip = $('f-upload-tip');
     if (upTip) upTip.textContent = '支持 PDF / Word / Excel（WPS 兼容 .wps / .et）；解析后自动带入合同字段，实际吨位请手动输入';
+    /* 每次打开表单清掉上一次上传留下的识别原文面板，避免与本单混淆 */
+    resetScanRaw('f-upload-tip');
     // 关联合同：编辑时回填（优先 contractId，其次按合同编号匹配）；新增时清空，避免沿用上一单的选择
     var selC = $('f-selectContract');
     if (selC) {
@@ -2135,6 +2137,12 @@
           if (st) st.textContent = '已从《' + name + '》提取 ' + n + ' 项，请逐项核对后保存';
           toast('已提取 ' + n + ' 项，请核对');
         }
+        /* 20261210：把扫描核对结果（可能遗漏 / 数值不一致）一并显示，避免漏看 */
+        var scanMsgs = scanCheckMsgs(res);
+        if (scanMsgs.length) {
+          if (st) st.textContent = (st.textContent || '') + '；' + scanMsgs.join('；');
+          toast(scanMsgs[0], true);
+        }
       }).catch(function () {
         toast('解析请求失败，请确认本地服务已启动', true);
       });
@@ -2515,6 +2523,46 @@
     if (wrap.style) wrap.style.display = t === '采购' ? '' : 'none';
   }
 
+  /* 20261210：识别原文对照面板 + 存疑项清单。
+     解析一律「不猜值」，但必须让用户能对照原文逐项核对，避免遗漏与错值。 */
+  function scanRawId(tipId) { return tipId + '-raw'; }
+  function resetScanRaw(tipId) {
+    var old = $(scanRawId(tipId));
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+  }
+  function renderScanRaw(tipId, res, fileName) {
+    var tip = $(tipId);
+    if (!tip || !tip.parentNode) return;
+    resetScanRaw(tipId);
+    var box = document.createElement('details');
+    box.className = 'scan-raw';
+    box.id = scanRawId(tipId);
+    var sum = document.createElement('summary');
+    sum.textContent = '查看识别原文与核对清单' + (fileName ? '（' + fileName + '）' : '');
+    box.appendChild(sum);
+    var checks = (res && Array.isArray(res.checks)) ? res.checks : [];
+    if (checks.length) {
+      var ul = document.createElement('ul');
+      ul.className = 'scan-checks';
+      checks.forEach(function (c) {
+        var li = document.createElement('li');
+        li.textContent = (c && c.msg) || String(c || '');
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    }
+    var pre = document.createElement('pre');
+    pre.className = 'scan-text';
+    pre.textContent = String((res && res.text) || '（未提取到正文）');
+    box.appendChild(pre);
+    tip.parentNode.insertBefore(box, tip.nextSibling);
+  }
+  function scanCheckMsgs(res) {
+    return ((res && Array.isArray(res.checks)) ? res.checks : [])
+      .map(function (c) { return (c && c.msg) || String(c || ''); })
+      .filter(function (m) { return !!m; });
+  }
+
   function uploadRecordContract(input) {
     var f = input && input.files && input.files[0];
     if (input) input.value = '';
@@ -2543,6 +2591,9 @@
         }
         var fields = res.fields || {};
         var n = applyRecordContractFields(fields);
+        /* 识别原文与核对清单：无论是否带入字段，都让用户能对照原文核对 */
+        renderScanRaw('f-upload-tip', res, name);
+        var checkMsgs = scanCheckMsgs(res);
         /* 明确告知命中项与未命中项：未命中字段一律留空，不写入猜测值 */
         var LABELS = { no: '合同编号', party: '往来单位', product: '品类', spec: '规格', gran: '粒度', qty: '合同吨位', price: '单价' };
         var unmatched = res.unmatched;
@@ -2568,7 +2619,8 @@
         var head = '已从《' + name + '》带入 ' + n + ' 项（' + matchedKeys.map(function (k) { return LABELS[k] || k; }).join('、') + '）';
         if (miss.length) head += '；未匹配：' + miss.join('、') + '，请手工补填';
         if (res.warn) head += '；' + res.warn;
-        say(head + '。请逐项核对，实际吨位请手动输入', !!res.warn);
+        checkMsgs.forEach(function (m) { head += '；' + m; });
+        say(head + '。请逐项核对，实际吨位请手动输入', !!(res.warn || checkMsgs.length));
       }).catch(function () { say('解析请求失败，请确认本地服务已启动', true); });
     };
     reader.onerror = function () { say('文件读取失败，请重试', true); };
@@ -2624,6 +2676,44 @@
     return n;
   }
 
+  /* select 赋值兜底：合同里的粒度可能不在预设选项内，补一个临时选项，
+     否则 select.value 会被浏览器静默丢弃，出现「合同有值、表单空白」。 */
+  function setSelectValue(el, v) {
+    if (!el) return;
+    var val = v == null ? '' : String(v);
+    if (val && el.options) {
+      var exists = false;
+      for (var i = 0; i < el.options.length; i++) {
+        if (el.options[i].value === val) { exists = true; break; }
+      }
+      if (!exists && el.appendChild) {
+        var opt = document.createElement('option');
+        opt.value = val; opt.textContent = val;
+        el.appendChild(opt);
+      }
+    }
+    el.value = val;
+  }
+
+  /* 合同 → 单据表单的统一回填口径（下拉选择与手输编号共用，避免两条路径不一致）。
+     只写合同层字段：往来单位、产品名称、规格、粒度、合同吨位、单价。
+     实际吨位、已出数量、收付款、开票等业务字段一律不动。 */
+  function fillRecordFromContract(c) {
+    if (!c) return false;
+    $('f-contract').value = c.no || '';
+    $('f-party').value = c.party || '';
+    $('f-product').value = c.product || '';
+    $('f-spec').value = c.spec || '';
+    setSelectValue($('f-gran'), c.gran || '');
+    $('f-qty').value = num(c.qty);
+    $('f-price').value = num(c.price);
+    /* 隐藏的产品/规格被写入后，同步可见的「名称（品类/规格）」下拉，
+       避免显示值与保存值不一致（保存校验读的是隐藏字段）。 */
+    if (typeof syncRecordName === 'function') syncRecordName();
+    calcForm();
+    return true;
+  }
+
   /* 销售页：选择合同后同步字段 */
   function applyContractToForm() {
     var sel = $('f-selectContract');
@@ -2631,16 +2721,46 @@
     if (!id) return;
     var c = (state.data.contracts || []).find(function (x) { return x.id === id; });
     if (!c) return;
-    $('f-contract').value = c.no || '';
-    $('f-party').value = c.party || '';
-    $('f-product').value = c.product || '';
-    $('f-spec').value = c.spec || '';
-    $('f-gran').value = c.gran || '';
-    $('f-qty').value = num(c.qty);
-    $('f-price').value = num(c.price);
-    calcForm();
+    fillRecordFromContract(c);
     toast('已同步合同 ' + c.no + ' 的字段');
   }
+
+  /* 手输/粘贴合同编号后自动带出字段：与下拉选择走同一套回填口径。
+     编号需完整匹配（忽略首尾空白与大小写）才回填，输到一半不覆盖已有内容。
+     磅单（docType=weigh）复用合同编号，不作为合同数据来源。 */
+  var _fillingContract = false;
+  function onContractNoInput() {
+    if (_fillingContract) return;
+    var input = $('f-contract');
+    if (!input) return;
+    var typed = String(input.value || '').trim();
+    var sel = $('f-selectContract');
+    if (!typed) {
+      if (sel) sel.value = '';
+      return;
+    }
+    var key = typed.toUpperCase();
+    var c = (state.data.contracts || []).find(function (x) {
+      return x.docType !== 'weigh' && String(x.no || '').trim().toUpperCase() === key;
+    });
+    if (!c) {
+      /* 编号不存在：解除下拉关联，避免保存时按旧合同做一致性校验。
+         其余字段保持原样，由用户手工填写（沿用「手输编号也可开单」的习惯）。 */
+      if (sel && sel.value) {
+        var cur = (state.data.contracts || []).find(function (x) { return x.id === sel.value; });
+        if (cur && String(cur.no || '').trim().toUpperCase() !== key) sel.value = '';
+      }
+      return;
+    }
+    _fillingContract = true;
+    try {
+      if (sel) sel.value = c.id;
+      fillRecordFromContract(c);
+    } finally {
+      _fillingContract = false;
+    }
+  }
+
   function useContractForSales(id) {
     var c = (state.data.contracts || []).find(function (x) { return x.id === id; });
     if (!c) return;
@@ -3815,6 +3935,7 @@
   window.renderContractMake = renderContractMake;
   window.delContractMake = delContractMake;
   window.applyContractToForm = applyContractToForm;
+  window.onContractNoInput = onContractNoInput;
   window.refreshRecordUploadVisibility = refreshRecordUploadVisibility;
   window.useContractForSales = useContractForSales;
   window.renderContracts = renderContracts;
